@@ -1,0 +1,51 @@
+<!DOCTYPE html>
+<!-- Documento HTML5; el atributo lang identifica el idioma principal del sitio. -->
+<html lang="es">
+<head>
+<!-- Codificación para representar correctamente caracteres y acentos. -->
+<meta charset="UTF-8">
+<!-- Adapta el ancho y la escala a la pantalla de teléfonos y tabletas. -->
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<!-- Color de la barra del navegador en dispositivos compatibles. -->
+<meta name="theme-color" content="#123f35">
+<!-- Descripción breve usada por buscadores y vistas previas. -->
+<meta name="description" content="CECyTO Vial: plataforma de educación, prevención y cultura vial para Villa Victoria, Estado de México. Aprende, consulta y practica.">
+<!-- Texto que identifica la pestaña del navegador. -->
+<title>CECyTO Vial | Villa Victoria</title>
+<link rel="stylesheet" href="styles.css?v=4">
+</head>
+<body>
+  <!-- Encabezado persistente con nombre y propósito del proyecto. -->
+  <header>
+    <!-- Agrupa la marca gráfica y el texto introductorio. -->
+    <div class="brand">
+      <!-- Icono decorativo; aria-hidden evita leerlo como contenido. -->
+      <div class="brand-mark" aria-hidden="true">🚦</div>
+      <div>
+        <!-- Nombre principal del sitio. -->
+        <h1>CECyTO Vial</h1>
+        <!-- Región y propósito del recurso educativo. -->
+        <small>Educación, prevención y apoyo vial · Villa Victoria, Estado de México</small>
+      </div>
+    </div>
+  </header>
+
+  <!-- La aplicación crea aquí los botones de navegación con JavaScript. -->
+  <nav id="nav" aria-label="Navegación principal"></nav>
+
+  <!-- El contenido de cada sección se inserta en este elemento. -->
+  <main id="app"></main>
+
+  <!-- Pie de página compartido por todas las secciones. -->
+  <footer>
+    <!-- Mensaje de cierre del proyecto. -->
+    Muévete con respeto. Llega con bien.
+    <!-- Separador visual que no se anuncia a lectores de pantalla. -->
+    <span aria-hidden="true">·</span>
+    <!-- Ubicación de referencia del proyecto. -->
+    Villa Victoria, Estado de México
+  </footer>
+
+  <script src="app.js?v=4" defer></script>
+</body>
+</html>

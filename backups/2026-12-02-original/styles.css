@@ -1,0 +1,202 @@
+/* Tema claro: variables globales de fondo, texto, acentos, bordes y sombras. */
+:root{color-scheme:light;--bg:#f3f6f2;--card:#fff;--tx:#182a24;--mut:#65756e;--pri:#174b3e;--pri2:#286b55;--acc:#edbd4a;--ok:#18794e;--bad:#b83e3e;--bd:#dce6df;--soft:#e8f1eb;--shadow:0 12px 32px #153e2910}
+/* Sustituye la paleta por tonos oscuros cuando el sistema usa modo oscuro. */
+@media(prefers-color-scheme:dark){:root{color-scheme:dark;--bg:#111a17;--card:#1a2722;--tx:#edf4ef;--mut:#a4b5aa;--pri:#173f34;--pri2:#5bb58a;--acc:#e8bd58;--ok:#238b5b;--bad:#c84e4e;--bd:#34443b;--soft:#25392f;--shadow:0 12px 32px #0003}}
+/* Incluye bordes y rellenos en el tamano declarado para simplificar medidas. */
+*{box-sizing:border-box}
+/* Desplaza suavemente la pagina cuando se navega a una posicion. */
+html{scroll-behavior:smooth}
+/* Establece tipografia, colores, margen y espaciado general del documento. */
+body{margin:0;font-family:Inter,ui-sans-serif,system-ui,-apple-system,"Segoe UI",sans-serif;background:var(--bg);color:var(--tx);line-height:1.6}
+
+/* Encabezado y navegacion principal: distribucion, presentacion y estados. */
+/* Crea la franja verde superior y recorta sus adornos visuales. */
+header{position:relative;overflow:hidden;background:linear-gradient(115deg,#123f35,#23694f 72%,#387753);color:#fff;padding:18px max(20px,calc((100vw - 1080px)/2));}
+/* Dibuja los circulos decorativos del encabezado sin bloquear clics. */
+header:after{content:"";position:absolute;width:260px;height:260px;border:1px solid #ffffff26;border-radius:50%;right:7%;top:-185px;box-shadow:0 0 0 28px #ffffff0d,0 0 0 58px #ffffff09;pointer-events:none}
+/* Alinea horizontalmente el icono de marca y el nombre del proyecto. */
+.brand{position:relative;z-index:1;display:flex;align-items:center;gap:13px;max-width:1080px;margin:auto}
+/* Convierte el icono de marca en una insignia cuadrada con esquinas curvas. */
+.brand-mark{display:grid;place-items:center;width:46px;height:46px;border-radius:15px;background:#ffffff1c;font-size:1.55rem}
+/* Ajusta el titulo y el subtitulo dentro del encabezado. */
+header h1{margin:0;font-size:1.12rem;letter-spacing:.02em}
+header small{color:#e0eee5;font-size:.82rem}
+/* Mantiene la navegacion fija y desplazable si los botones no caben. */
+nav{position:sticky;top:0;z-index:5;display:flex;justify-content:center;gap:8px;padding:10px 16px;overflow-x:auto;background:color-mix(in srgb,var(--card) 94%,transparent);backdrop-filter:blur(14px);border-bottom:1px solid var(--bd)}
+/* Da a los botones de navegacion una forma de pastilla y estados interactivos. */
+nav button{min-width:max-content;padding:9px 16px;border:1px solid transparent;border-radius:999px;background:transparent;color:var(--mut);font:inherit;font-size:.9rem;font-weight:700;cursor:pointer;transition:background .2s,color .2s,transform .2s}
+/* Resalta el boton al pasar el puntero. */
+nav button:hover{background:var(--soft);color:var(--tx)}
+/* Distingue visualmente la seccion activa. */
+nav button.on{background:var(--pri);color:#fff;box-shadow:0 4px 12px #174b3e2b}
+/* Centra el contenido principal y limita su ancho en pantallas amplias. */
+main{max-width:960px;min-height:65vh;margin:auto;padding:28px 20px 46px}
+
+/* Portada, titulos y distribucion de tarjetas. */
+/* Organiza el bloque principal en texto e imagen sobre fondo verde. */
+.hero{position:relative;overflow:hidden;display:grid;grid-template-columns:1.35fr .65fr;gap:24px;align-items:center;padding:36px;border-radius:24px;background:linear-gradient(125deg,#153f35,#23694f);color:#fff;box-shadow:var(--shadow)}
+/* Agrega circulos decorativos en la esquina inferior de la portada. */
+.hero:after{content:"";position:absolute;width:240px;height:240px;right:-65px;bottom:-150px;border:1px solid #ffffff35;border-radius:50%;box-shadow:0 0 0 24px #ffffff10,0 0 0 50px #ffffff09;pointer-events:none}
+/* Da jerarquia al titulo de portada y adapta su tamano a la ventana. */
+.hero h2{max-width:560px;margin:10px 0 12px;font-size:clamp(2rem,5vw,3.35rem);line-height:1.08;letter-spacing:-.04em}
+/* Limita el ancho y aclara el texto descriptivo de la portada. */
+.hero p{max-width:520px;margin:0;color:#e1eee6}
+/* Estiliza las etiquetas cortas que anticipan el contenido de cada seccion. */
+.eyebrow{display:inline-flex;align-items:center;gap:7px;color:#f4d786;font-size:.76rem;font-weight:800;letter-spacing:.12em;text-transform:uppercase}
+/* Ajusta el recorte, dimensiones y marco de la foto de portada. */
+.hero-photo{position:relative;z-index:1;justify-self:center;display:block;width:100%;max-width:330px;height:190px;object-fit:cover;border:1px solid #ffffff55;border-radius:20px;box-shadow:0 0 0 10px #ffffff0c,0 12px 28px #0003}
+/* Coloca las acciones de portada en fila y permite que salten a otra linea. */
+.hero-actions{display:flex;flex-wrap:wrap;gap:10px;margin-top:24px}
+/* Hace que los botones dentro de la portada midan segun su contenido. */
+.hero-actions .btn{width:auto;margin:0}
+/* Separa el encabezado de cada seccion del contenido anterior y posterior. */
+.section-heading{margin:30px 2px 14px}
+/* Quita margen superior a los titulos de seccion. */
+.section-heading h2,.section-heading h3{margin:0}
+/* Reduce el espacio entre el titulo de seccion y su descripcion. */
+.section-heading p{margin:4px 0 0}
+/* Distribuye tarjetas en dos columnas de igual tamano. */
+.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}
+/* Da a cada tarjeta fondo, borde, esquinas y sombra. */
+.card{background:var(--card);border:1px solid var(--bd);border-radius:18px;padding:20px;margin-bottom:14px;box-shadow:var(--shadow)}
+/* Alinea titulos dentro de tarjetas y mantiene su interlineado compacto. */
+.card h2,.card h3{margin-top:0;line-height:1.3}
+/* Mantiene una altura minima y anima las tarjetas de acceso rapido. */
+.feature-card{min-height:145px;transition:transform .2s,border-color .2s}
+/* Eleva ligeramente la tarjeta de acceso rapido al pasar el puntero. */
+.feature-card:hover{transform:translateY(-3px);border-color:var(--pri2)}
+/* Centra el icono decorativo usado en tarjetas de contenido. */
+.feature-icon{display:grid;place-items:center;width:42px;height:42px;margin-bottom:10px;border-radius:13px;background:var(--soft);font-size:1.35rem}
+/* Ajusta los margenes del titulo y el texto de tarjetas de acceso. */
+.feature-card h3{margin:0 0 5px}
+.feature-card p{margin:0}
+
+/* Botones, campos y controles interactivos. */
+/* Define el estilo, alineacion y respuesta de los botones generales. */
+.btn{display:inline-flex;justify-content:center;align-items:center;gap:8px;background:var(--pri);color:#fff;border:0;border-radius:12px;padding:12px 18px;font:inherit;font-weight:750;cursor:pointer;transition:transform .18s,background .18s,box-shadow .18s;width:100%;margin-top:8px}
+/* Cambia color y sombra al pasar el puntero sobre un boton. */
+.btn:hover{background:var(--pri2);transform:translateY(-1px);box-shadow:0 6px 16px #174b3e20}
+/* Presenta los botones secundarios con fondo suave y borde. */
+.btn.alt{background:var(--soft);color:var(--tx);border:1px solid var(--bd)}
+/* Resalta el borde del boton secundario al pasar el puntero. */
+.btn.alt:hover{border-color:var(--pri2)}
+/* Evita que los botones compactos ocupen todo el ancho disponible. */
+.btn.compact{width:auto}
+/* Da el mismo ancho, relleno y tipografia a campos de entrada y seleccion. */
+input,select{width:100%;padding:12px 14px;border:1px solid var(--bd);border-radius:11px;font:inherit;background:var(--bg);color:var(--tx);margin:6px 0}
+/* Hace visible el foco al navegar con teclado por controles interactivos. */
+input:focus,select:focus,button:focus-visible,summary:focus-visible{outline:3px solid #d5a72f;outline-offset:2px}
+/* Quita el margen inferior de elementos desplegables de reglas. */
+details{margin-bottom:0}
+/* Alinea el titulo desplegable y muestra que se puede pulsar. */
+summary{display:flex;align-items:center;gap:10px;cursor:pointer;font-size:1.03rem;font-weight:750;list-style:none}
+/* Oculta el marcador nativo en navegadores WebKit. */
+summary::-webkit-details-marker{display:none}
+/* Agrega un signo mas al final de las reglas cerradas. */
+summary:after{content:"＋";margin-left:auto;color:var(--pri2);font-size:1.3rem}
+/* Cambia el signo mas por un menos al abrir el contenido. */
+details[open] summary:after{content:"−"}
+/* Espaciado de las tarjetas, listas y elementos de reglamento. */
+.rules-card{padding:18px 20px}
+.rules-card ul{padding-left:24px}
+.rules-card li{padding:4px 0}
+/* Forma y colores de las opciones en juegos y cuestionarios. */
+.opt{display:block;width:100%;text-align:left;padding:13px 15px;margin:9px 0;border:1px solid var(--bd);border-radius:12px;background:var(--bg);color:var(--tx);font:inherit;cursor:pointer;transition:border .15s,background .15s}
+/* Resalta una opcion cuando el puntero la señala. */
+.opt:hover{border-color:var(--pri2);background:var(--soft)}
+/* Marca la respuesta correcta con el color positivo. */
+.opt.ok{background:var(--ok);border-color:var(--ok);color:#fff}
+/* Marca la opcion elegida incorrectamente con el color de alerta. */
+.opt.bad{background:var(--bad);border-color:var(--bad);color:#fff}
+
+/* Avisos, multas y componentes de estado. */
+/* Reduce y apaga el texto secundario. */
+.mut{color:var(--mut);font-size:.9rem}
+/* Presenta avisos con una franja de acento y fondo suave. */
+.notice{padding:15px 18px;border-left:4px solid var(--acc);border-radius:8px;background:var(--soft)}
+/* Quita margenes de parrafo dentro de avisos. */
+.notice p{margin:0}
+/* Destaca enlaces de accion dentro de avisos. */
+.notice a{color:var(--pri2);font-weight:700}
+/* Coloca las tres clasificaciones de multas en columnas. */
+.penalty-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px;margin:18px 0 20px}
+/* Da espacio a la tarjeta de multas y una franja superior de color. */
+.penalty-card{padding:18px 18px 10px;border-top:6px solid var(--pri2)}
+/* Identifica las sanciones leves con una franja verde. */
+.penalty-card.leve{border-top-color:#1b7c54}
+/* Identifica las sanciones graves con una franja ambar. */
+.penalty-card.grave{border-top-color:#d18a23}
+/* Identifica las sanciones supergraves con una franja roja. */
+.penalty-card.supergrave{border-top-color:#b93e3e}
+/* Separa la etiqueta de gravedad del distintivo de ejemplo. */
+.penalty-header{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:10px}
+/* Da formato de etiqueta a la gravedad de cada tarjeta. */
+.penalty-tag{display:inline-flex;align-items:center;justify-content:center;padding:5px 10px;border-radius:999px;background:var(--soft);color:var(--pri);font-size:.74rem;font-weight:800;letter-spacing:.08em;text-transform:uppercase}
+/* Reduce el tamano y el contraste del distintivo "Ejemplos". */
+.penalty-badge{font-size:.74rem;font-weight:800;color:var(--mut)}
+/* Quita las viñetas y distribuye las sanciones dentro de la lista. */
+.penalty-list{list-style:none;padding:0;margin:0;display:grid;gap:12px}
+/* Divide cada sancion con un borde y espacio vertical. */
+.penalty-list li{padding:12px 0;border-top:1px solid var(--bd)}
+/* Evita un borde superior y relleno adicional en la primera sancion. */
+.penalty-list li:first-child{border-top:0;padding-top:0}
+/* Destaca el nombre de la conducta sancionada. */
+.penalty-list strong{display:block;margin-bottom:6px;font-size:.97rem}
+/* Presenta la accion recomendada en texto secundario. */
+.penalty-list p{margin:0 0 8px;color:var(--mut);font-size:.88rem}
+/* Resalta el rango monetario presentado como ejemplo. */
+.penalty-list span{display:inline-block;font-weight:800;color:var(--pri2)}
+/* Define el fondo de la barra de avance en actividades. */
+.bar{height:9px;background:var(--bd);border-radius:8px;overflow:hidden}
+/* Anima el ancho coloreado que representa el avance de la actividad. */
+.bar i{display:block;height:100%;background:var(--acc);transition:width .25s}
+/* Amplia cifras grandes de resultados o puntuaciones. */
+.big{font-size:clamp(2.7rem,9vw,4rem);font-weight:850;text-align:center;letter-spacing:-.05em}
+/* Oculta controles hasta que una actividad los necesite. */
+.hide{display:none}
+
+/* Pie, diseno adaptable y accesibilidad de movimiento. */
+/* Centra el mensaje final y usa una tipografia secundaria. */
+footer{padding:20px;text-align:center;color:var(--mut);font-size:.84rem}
+/* Reorganiza portada, tarjetas, acciones y navegacion en pantallas estrechas. */
+@media(max-width:640px){header{padding:14px 18px}main{padding:20px 14px 34px}.hero{grid-template-columns:1fr;padding:27px 22px}.hero-photo{justify-self:start;max-width:100%;height:auto;aspect-ratio:2 / 1}.grid{grid-template-columns:1fr}.hero-actions .btn{width:100%}.card{padding:17px;border-radius:15px}nav{justify-content:flex-start}.penalty-grid{grid-template-columns:repeat(3,min(82vw,280px));overflow-x:auto;padding:2px 2px 12px;scroll-snap-type:x mandatory}.penalty-card{scroll-snap-align:start}}
+/* Desactiva los desplazamientos y transiciones animadas si el usuario lo prefiere. */
+@media(prefers-reduced-motion:reduce){*,*:before,*:after{scroll-behavior:auto!important;transition:none!important}}
+
+/* Galeria, retratos y asistente vial. */
+/* Recorta imagenes de señales en una franja de altura constante. */
+.gallery-photo{display:block;width:100%;height:160px;margin:-20px -20px 16px;padding:12px;border-radius:17px 17px 0 0;background:linear-gradient(145deg,var(--soft),var(--card));object-fit:contain}
+/* Recorta contenido que sobresale de las tarjetas de galeria. */
+.gallery-card{overflow:hidden}
+/* Da color y enfasis al enlace que identifica la fuente de imagen. */
+.gallery-source{display:inline-block;margin-top:8px;color:var(--pri2);font-size:.82rem;font-weight:700}
+/* Recorta las tarjetas que contienen retratos. */
+.developer-card{overflow:hidden;padding:0}
+/* Ajusta las fotos de integrantes a una proporcion vertical uniforme. */
+.developer-photo{display:block;width:100%;height:auto;aspect-ratio:3 / 4;object-fit:cover;object-position:center;background:var(--soft)}
+/* Define el espacio del texto que acompana cada retrato. */
+.developer-info{padding:16px 18px 18px}
+/* Quita el margen del nombre de cada integrante. */
+.developer-info h3{margin:0}
+/* Reduce el espacio entre el nombre y la descripcion del retrato. */
+.developer-info p{margin:4px 0 0}
+/* Usa el acento amarillo como borde predeterminado de tarjetas de semaforo. */
+.signal-card{border-top:4px solid var(--acc)}
+/* Colorea de rojo la primera tarjeta, correspondiente a la luz roja. */
+.signal-card:first-child{border-top-color:#bd3434}
+/* Colorea de verde la ultima tarjeta, correspondiente a la luz verde. */
+.signal-card:last-child{border-top-color:#258354}
+/* Limita la altura del chat y permite desplazarse por sus mensajes. */
+.chat-messages{max-height:340px;overflow:auto;padding:8px 12px;border:1px solid var(--bd);border-radius:12px;background:var(--bg)}
+/* Da relleno comun a mensajes enviados y respuestas del asistente. */
+.chat-user,.chat-bot{padding:10px 12px;border-radius:12px}
+/* Alinea visualmente los mensajes del usuario a la derecha. */
+.chat-user{margin-left:12%;background:var(--soft)}
+/* Alinea las respuestas del asistente a la izquierda y las enmarca. */
+.chat-bot{margin-right:12%;background:var(--card);border:1px solid var(--bd)}
+/* Separa las etiquetas de texto de sus campos en el formulario. */
+form label{display:block;margin-top:12px;font-weight:700}
+/* Permite desplazar la barra de navegacion horizontal con el tacto. */
+nav button{touch-action:pan-x}
+/* Compacta imagenes y mensajes del chat en telefonos. */
+@media(max-width:640px){.gallery-photo{height:150px;margin:-17px -17px 14px}.chat-user{margin-left:4%}.chat-bot{margin-right:4%}}
