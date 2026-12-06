@@ -687,13 +687,10 @@ async function adminFineManagement() {
     $('#fineFormMessage').textContent = infractionsResult.error.message;
   } else {
     const infractions = infractionsResult.data || [];
-    $('#fineInfraction').innerHTML = `<option value="">${infractions.length ? 'Selecciona la infracción' : 'No hay infracciones registradas'}</option>` +
+    $('#fineInfraction').innerHTML = '<option value="">Selecciona la infracción</option>' +
       infractions.map(infraction =>
-        `<option value="${esc(infraction.id)}">${esc(infraction.name)}${infraction.is_active ? '' : ' (inactiva)'}</option>`
+        `<option value="${esc(infraction.id)}">${esc(infraction.name)}</option>`
       ).join('');
-    if (!infractions.length) {
-      $('#fineFormMessage').textContent = 'No hay infracciones registradas. Agrégalas primero desde Administración > Gestionar infracciones.';
-    }
   }
   await refreshTrafficFines();
 }
