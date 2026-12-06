@@ -5,6 +5,7 @@ const PLATFORM = {
   page: 'inicio'
 };
 const FINE_RECORDS = new Map();
+const FINE_INFRACTIONS = new Map();
 
 const ORIGINAL_SCREENS = {
   reglamento: typeof window.reglamento === 'function' ? window.reglamento : null,
@@ -637,7 +638,23 @@ async function adminFineManagement() {
         <div class="col-md-6"><label for="fineUser">Usuario propietario</label>
           <select id="fineUser" class="form-select" required><option value="">Cargando usuarios…</option></select></div>
         <div class="col-md-6"><label for="fineInfraction">Infracción registrada</label>
-          <select id="fineInfraction" class="form-select" required><option value="">Cargando infracciones…</option></select></div>
+          <select id="fineInfraction" class="form-select" required onchange="toggleManualInfraction('select')">
+            <option value="">Cargando infracciones…</option>
+          </select>
+          <label for="fineInfractionManual">O escribe la infracción si no aparece</label>
+          <input id="fineInfractionManual" class="form-control" maxlength="160" autocomplete="off"
+            oninput="toggleManualInfraction('manual')">
+          <div id="manualInfractionSeverityGroup" class="hide">
+            <label for="fineInfractionSeverity">Gravedad</label>
+            <select id="fineInfractionSeverity" class="form-select">
+              <option value="">Selecciona la gravedad</option>
+              <option value="leve">Leve</option>
+              <option value="grave">Grave</option>
+              <option value="supergrave">Supergrave</option>
+            </select>
+          </div>
+          <p id="fineInfractionHint" class="mut small mt-1">Selecciona una infracción o escribe una nueva abajo.</p>
+        </div>
         <div class="col-md-6"><label for="finePlate">Placa</label>
           <input id="finePlate" class="form-control" minlength="5" maxlength="12" required></div>
         <div class="col-md-6"><label for="fineNumber">Folio</label>
@@ -683,13 +700,21 @@ async function adminFineManagement() {
       ).join('');
   }
   if (infractionsResult.error) {
-    $('#fineInfraction').innerHTML = '<option value="">Error al cargar infracciones</option>';
+    FINE_INFRACTIONS.clear();
+    $('#fineInfraction').innerHTML = '<option value="">No se pudieron cargar las infracciones</option>';
+    $('#fineInfractionHint').textContent = `Error al cargar infracciones: ${infractionsResult.error.message}`;
     $('#fineFormMessage').textContent = infractionsResult.error.message;
   } else {
-    $('#fineInfraction').innerHTML = '<option value="">Selecciona la infracción</option>' +
-      (infractionsResult.data || []).map(infraction =>
+    const infractions = infractionsResult.data || [];
+    FINE_INFRACTIONS.clear();
+    infractions.forEach(infraction => FINE_INFRACTIONS.set(String(infraction.id), infraction));
+    $('#fineInfraction').innerHTML = `<option value="">${infractions.length ? 'Selecciona la infracción' : 'No hay infracciones activas'}</option>` +
+      infractions.map(infraction =>
         `<option value="${esc(infraction.id)}">${esc(infraction.name)}</option>`
       ).join('');
+    $('#fineInfractionHint').textContent = infractions.length
+      ? 'Selecciona una infracción o escribe una nueva en el campo inferior.'
+      : 'No hay infracciones activas; escribe una nueva en el campo inferior.';
   }
   await refreshTrafficFines();
 }
@@ -724,33 +749,92 @@ async function refreshTrafficFines() {
     </table>`;
 }
 
+function toggleManualInfraction(source) {
+  const nameInput = $('#fineInfractionManual');
+  if (source === 'select') nameInput.value = '';
+  const manual = nameInput.value.trim().length > 0;
+  const severityGroup = $('#manualInfractionSeverityGroup');
+  const severitySelect = $('#fineInfractionSeverity');
+  severityGroup.classList.toggle('hide', !manual);
+  $('#fineInfraction').required = !manual;
+  nameInput.required = manual;
+  severitySelect.required = manual;
+  if (!manual) {
+    severitySelect.value = '';
+  } else {
+    $('#fineInfraction').value = '';
+  }
+}
+
 async function saveTrafficFine(event) {
   event.preventDefault();
   if (!isAdmin()) return;
   const message = $('#fineFormMessage');
   const amount = Number($('#fineAmount').value);
+  const selectedInfraction = $('#fineInfraction').value;
+  const manualName = $('#fineInfractionManual').value.trim();
+  const manualSeverity = $('#fineInfractionSeverity').value;
   if (!Number.isFinite(amount) || amount < 0) {
     message.textContent = 'El importe debe ser un número válido igual o mayor que cero.';
     return;
   }
+  const vehiclePlate = $('#finePlate').value.toUpperCase().replace(/[^A-Z0-9]/g, '');
+  const userId = $('#fineUser').value;
+  const legalBasis = $('#fineLegalBasis').value.trim();
+  if (vehiclePlate.length < 5 || !userId || (!selectedInfraction && !manualName) || !legalBasis ||
+      (manualName && !manualSeverity)) {
+    message.textContent = 'Completa placa, usuario, infracción y fundamento antes de guardar.';
+    return;
+  }
+
+  let infractionId;
+  if (manualName) {
+    const normalizedName = manualName.toLocaleLowerCase('es-MX');
+    const existing = Array.from(FINE_INFRACTIONS.values())
+      .find(infraction => infraction.name.trim().toLocaleLowerCase('es-MX') === normalizedName);
+    if (existing) {
+      infractionId = existing.id;
+    } else {
+      message.textContent = 'Agregando la infracción al catálogo…';
+      const { data, error } = await PLATFORM.client.from('infractions').insert({
+        name: manualName,
+        severity: manualSeverity,
+        is_active: true,
+        created_by: PLATFORM.user.id
+      }).select('id, name, is_active').single();
+      if (error) {
+        message.textContent = `No se pudo agregar la infracción: ${error.message}`;
+        return;
+      }
+      if (!data?.id) {
+        message.textContent = 'No se recibió el identificador de la infracción agregada.';
+        return;
+      }
+      infractionId = data.id;
+      FINE_INFRACTIONS.set(String(data.id), data);
+      const option = document.createElement('option');
+      option.value = String(data.id);
+      option.textContent = data.name;
+      $('#fineInfraction').append(option);
+    }
+  } else {
+    infractionId = Number(selectedInfraction);
+  }
+
   const payload = {
-    user_id: $('#fineUser').value,
-    infraction_id: Number($('#fineInfraction').value),
-    vehicle_plate: $('#finePlate').value.toUpperCase().replace(/[^A-Z0-9]/g, ''),
+    user_id: userId,
+    infraction_id: infractionId,
+    vehicle_plate: vehiclePlate,
     fine_number: $('#fineNumber').value.trim(),
     amount,
     status: $('#fineStatus').value,
     issued_at: $('#fineIssued').value,
     due_date: $('#fineDue').value || null,
     description: $('#fineDescription').value.trim(),
-    legal_basis: $('#fineLegalBasis').value.trim(),
+    legal_basis: legalBasis,
     source_url: $('#fineSource').value.trim() || null,
     created_by: PLATFORM.user.id
   };
-  if (payload.vehicle_plate.length < 5 || !payload.user_id || !payload.infraction_id || !payload.legal_basis) {
-    message.textContent = 'Completa placa, usuario, infracción y fundamento antes de guardar.';
-    return;
-  }
   const id = $('#fineId').value;
   message.textContent = id ? 'Actualizando multa…' : 'Registrando multa…';
   const result = id
@@ -772,6 +856,7 @@ function editTrafficFine(id) {
   $('#fineId').value = fine.id;
   $('#fineUser').value = fine.user_id;
   $('#fineInfraction').value = fine.infraction_id;
+  toggleManualInfraction();
   $('#finePlate').value = fine.vehicle_plate;
   $('#fineNumber').value = fine.fine_number;
   $('#fineAmount').value = fine.amount;
@@ -792,6 +877,7 @@ function resetFineForm() {
   form.reset();
   $('#fineId').value = '';
   $('#fineSaveButton').textContent = 'Registrar multa';
+  toggleManualInfraction();
 }
 
 async function deleteTrafficFine(id) {
