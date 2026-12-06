@@ -55,6 +55,35 @@ const NAV = [
 
 const lawLinks = `<p class="mut">Consulta el texto vigente en el <a href="${OFFICIAL_LAW}" target="_blank" rel="noopener noreferrer">portal oficial de Legislación del Estado de México</a> y los avisos del <a href="${MUNICIPAL_SITE}" target="_blank" rel="noopener noreferrer">Ayuntamiento de Villa Victoria</a>.</p>`;
 
+const MASCOT_IMAGES = [
+  'elementos%20del%20proyecto/cecyto-navidad.png',
+  'elementos%20del%20proyecto/cecyto-tablet.png',
+  'elementos%20del%20proyecto/cecyto-saludo.png'
+];
+let nextMascot = 0;
+
+function decorateAppWithMascot() {
+  const app = $('#app');
+  const heading = app.querySelector('.section-heading');
+  const target = heading || app.querySelector('h2');
+  if (!target) return;
+
+  let mascot = app.querySelector('.section-mascot');
+  if (!mascot) {
+    mascot = document.createElement('img');
+    mascot.className = 'section-mascot';
+    mascot.alt = '';
+    mascot.setAttribute('aria-hidden', 'true');
+    mascot.loading = 'lazy';
+    mascot.decoding = 'async';
+    target.append(mascot);
+    if (heading) heading.classList.add('mascot-decorated');
+    else target.classList.add('mascot-title');
+  }
+  mascot.src = MASCOT_IMAGES[nextMascot];
+  nextMascot = (nextMascot + 1) % MASCOT_IMAGES.length;
+}
+
 function go(page) {
   $('#nav').innerHTML = NAV.map(([id,label]) =>
     `<button class="${id===page?'on':''}" aria-current="${id===page?'page':'false'}" onclick="go('${id}')">${label}</button>`
@@ -66,13 +95,13 @@ function go(page) {
 
 function inicio(){
   $('#app').innerHTML=`<section class="hero"><div><span class="eyebrow">Villa Victoria · Estado de México</span><h2>En el camino, cuidarnos es tarea de todas las personas.</h2><p>Aprende a reconocer señales, compartir la vía y tomar decisiones seguras. Información práctica para peatones, ciclistas, motociclistas y conductores.</p><div class="hero-actions"><button class="btn" onclick="go('educacion')">Explorar la guía</button><button class="btn alt" onclick="go('quiz')">Responder cuestionario</button></div></div><img class="hero-photo" src="elementos%20del%20proyecto/villa%20victoria.jpeg" alt="Jardín central de Villa Victoria, con fuente, portales y bandera de México"></section>
-  <div class="section-heading"><h2>Aprende a tu manera</h2><p class="mut">Recursos sencillos para moverte con seguridad en Villa Victoria.</p></div>
+  <div class="section-heading mascot-heading"><div class="mascot-heading-copy"><h2>Aprende a tu manera</h2><p class="mut">Recursos sencillos para moverte con seguridad en Villa Victoria.</p></div><img class="section-mascot" src="elementos%20del%20proyecto/cecyto-navidad.png" alt="" aria-hidden="true" loading="lazy" decoding="async"></div>
   <section class="grid">${[['📖','Educación vial','Principios y hábitos para compartir el camino.','educacion'],['🛑','Señalización','Conoce señales preventivas, restrictivas e informativas.','senales'],['🚦','Semáforos','Qué hacer ante las luces roja, amarilla y verde.','semaforos'],['🧭','Reglamento','Reglas esenciales y referencias oficiales aplicables.','reglamento'],['🎮','Juego vial','Pon a prueba tus decisiones en situaciones cotidianas.','juego'],['💬','Asistente vial','Consulta orientación educativa por tema.','chatbot']].map(([icon,title,text,page])=>`<article class="card feature-card"><div class="feature-icon">${icon}</div><h3>${title}</h3><p class="mut">${text}</p><button class="btn alt" onclick="go('${page}')">Ver sección</button></article>`).join('')}</section>
   <div class="notice"><p><b>Alcance:</b> material educativo. Para obligaciones, procedimientos y sanciones, verifica siempre la norma vigente estatal y las disposiciones municipales publicadas oficialmente.</p></div>`;
 }
 
 function educacion(){
-  $('#app').innerHTML=`<div class="section-heading"><span class="eyebrow">Aprender para prevenir</span><h2>Educación vial para todas las personas</h2><p class="mut">La seguridad vial depende de decisiones responsables y del respeto mutuo.</p></div>
+  $('#app').innerHTML=`<div class="section-heading mascot-heading"><div class="mascot-heading-copy"><span class="eyebrow">Aprender para prevenir</span><h2>Educación vial para todas las personas</h2><p class="mut">La seguridad vial depende de decisiones responsables y del respeto mutuo.</p></div><img class="section-mascot" src="elementos%20del%20proyecto/cecyto-tablet.png" alt="" aria-hidden="true" loading="lazy" decoding="async"></div>
   <section class="grid">${[['🚶','Peatones','Camina por la banqueta cuando exista, cruza en lugares visibles y mira a ambos lados. De noche, procura ser visible.'],['🚲','Ciclistas','Usa equipo visible, señaliza tus movimientos y circula con atención al entorno. Respeta las señales y protege tu espacio.'],['🏍️','Motociclistas','Utiliza casco bien abrochado y equipo protector; mantén distancia y evita puntos ciegos.'],['🚘','Conductores','Anticipa riesgos, respeta velocidades señalizadas y cede el paso a personas vulnerables.'],['🚌','Transporte y pasajeros','Espera en lugares seguros, no distraigas a quien conduce y utiliza cinturón cuando esté disponible.'],['🤝','Convivencia vial','Mantén la calma, evita competir por el paso y recuerda que la vía es un espacio compartido.']].map(([i,t,d])=>`<article class="card"><div class="feature-icon">${i}</div><h3>${t}</h3><p>${d}</p></article>`).join('')}</section>`;
 }
 
@@ -92,7 +121,7 @@ function senales(){
     ['Camino mojado','Aumenta la distancia y evita frenadas bruscas.','https://thumb.wikimedia.org/wikipedia/commons/thumb/0/07/Singapore_road_sign_-_Warning_-_Slippery_road.svg/500px-Singapore_road_sign_-_Warning_-_Slippery_road.svg.png','https://commons.wikimedia.org/wiki/File:Singapore_road_sign_-_Warning_-_Slippery_road.svg','Señal de pavimento resbaladizo'],
     ['Semáforo','Obedece las luces y verifica que el cruce esté libre.','https://thumb.wikimedia.org/wikipedia/commons/thumb/3/35/Minimal_traffic_light_icon_symbol.svg/500px-Minimal_traffic_light_icon_symbol.svg.png','https://commons.wikimedia.org/wiki/File:Minimal_traffic_light_icon_symbol.svg','Semáforo de tres luces']
   ];
-  $('#app').innerHTML=`<div class="section-heading"><span class="eyebrow">Lee el camino</span><h2>Señalización vial</h2><p class="mut">La forma, el color y el símbolo ayudan a reconocer el mensaje. Atiende siempre la señalización instalada.</p></div><section class="grid">${groups.map(([icon,title,description,examplesText,image,alt,source])=>`<article class="card gallery-card"><img class="gallery-photo" src="${image}" alt="${alt}" loading="lazy" decoding="async"><div class="feature-icon" aria-hidden="true">${icon}</div><h3>${title}</h3><p>${description}</p><p class="mut"><b>Ejemplos:</b> ${examplesText}</p><a class="gallery-source" href="${source}" target="_blank" rel="noopener noreferrer">Fuente y licencia: Wikimedia Commons</a></article>`).join('')}</section><div class="section-heading"><h3>Ejemplos de señales y situaciones viales</h3><p class="mut">Imágenes de Wikimedia Commons; algunos diseños son referencias internacionales y pueden diferir de las señales usadas en México.</p></div><section class="grid gallery">${examples.map(([title,description,image,source,alt])=>`<article class="card gallery-card"><img class="gallery-photo" src="${image}" alt="${alt}" loading="lazy" decoding="async"><h3>${title}</h3><p class="mut">${description}</p><a class="gallery-source" href="${source}" target="_blank" rel="noopener noreferrer">Fuente y licencia: Wikimedia Commons</a></article>`).join('')}</section><div class="notice"><p>Las señales reales pueden variar en diseño y ubicación. No sustituyas la señalización vial por esta guía ilustrativa; obedece siempre la señalización instalada localmente.</p></div>`;
+  $('#app').innerHTML=`<div class="section-heading mascot-heading"><div class="mascot-heading-copy"><span class="eyebrow">Lee el camino</span><h2>Señalización vial</h2><p class="mut">La forma, el color y el símbolo ayudan a reconocer el mensaje. Atiende siempre la señalización instalada.</p></div><img class="section-mascot" src="elementos%20del%20proyecto/cecyto-tablet.png" alt="" aria-hidden="true" loading="lazy" decoding="async"></div><section class="grid">${groups.map(([icon,title,description,examplesText,image,alt,source])=>`<article class="card gallery-card"><img class="gallery-photo" src="${image}" alt="${alt}" loading="lazy" decoding="async"><div class="feature-icon" aria-hidden="true">${icon}</div><h3>${title}</h3><p>${description}</p><p class="mut"><b>Ejemplos:</b> ${examplesText}</p><a class="gallery-source" href="${source}" target="_blank" rel="noopener noreferrer">Fuente y licencia: Wikimedia Commons</a></article>`).join('')}</section><div class="section-heading"><h3>Ejemplos de señales y situaciones viales</h3><p class="mut">Imágenes de Wikimedia Commons; algunos diseños son referencias internacionales y pueden diferir de las señales usadas en México.</p></div><section class="grid gallery">${examples.map(([title,description,image,source,alt])=>`<article class="card gallery-card"><img class="gallery-photo" src="${image}" alt="${alt}" loading="lazy" decoding="async"><h3>${title}</h3><p class="mut">${description}</p><a class="gallery-source" href="${source}" target="_blank" rel="noopener noreferrer">Fuente y licencia: Wikimedia Commons</a></article>`).join('')}</section><div class="notice"><p>Las señales reales pueden variar en diseño y ubicación. No sustituyas la señalización vial por esta guía ilustrativa; obedece siempre la señalización instalada localmente.</p></div>`;
 }
 
 function semaforos(){
@@ -126,7 +155,7 @@ function multas(){
 
 function prevencion(){
   const tips=['Planea tu ruta y sal con tiempo; evita conducir con prisa.','Revisa llantas, frenos, luces y espejos antes de salir.','Usa cinturón o casco correctamente en cada trayecto.','No conduzcas bajo efectos de alcohol, drogas o cansancio.','Mantén distancia suficiente y evita puntos ciegos.','Reduce la velocidad en comunidades, escuelas y caminos con visibilidad limitada.','Hazte visible al caminar o andar en bicicleta, especialmente al anochecer.','En una emergencia, detente en un sitio seguro y contacta a los servicios correspondientes.'];
-  $('#app').innerHTML=`<div class="section-heading"><span class="eyebrow">Cada decisión cuenta</span><h2>Prevención para llegar con bien</h2><p class="mut">Hábitos sencillos reducen riesgos para todas las personas en la vía.</p></div><div class="card"><ul>${tips.map(t=>`<li>${t}</li>`).join('')}</ul></div><div class="notice"><p>Ante un peligro inmediato o una emergencia, aléjate de la zona de riesgo y llama al número de emergencias correspondiente.</p></div>`;
+  $('#app').innerHTML=`<div class="section-heading"><span class="eyebrow">Cada decisión cuenta</span><h2>Prevención para llegar con bien</h2><p class="mut">Hábitos sencillos reducen riesgos para todas las personas en la vía.</p></div><div class="card"><ul>${tips.map(t=>`<li>${t}</li>`).join('')}</ul></div><div class="notice mascot-notice"><p>Ante un peligro inmediato o una emergencia, aléjate de la zona de riesgo y llama al número de emergencias correspondiente.</p><img class="section-mascot" src="elementos%20del%20proyecto/cecyto-navidad.png" alt="" aria-hidden="true" loading="lazy" decoding="async"></div>`;
 }
 
 function galeria(){
@@ -234,3 +263,6 @@ function contacto(){
 }
 
 go('inicio');
+const appObserver = new MutationObserver(decorateAppWithMascot);
+appObserver.observe($('#app'), {childList:true});
+decorateAppWithMascot();

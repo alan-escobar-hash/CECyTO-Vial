@@ -377,8 +377,13 @@ function cuenta() {
   }
   if (PLATFORM.user) {
     $('#app').innerHTML = `
-      <div class="section-heading"><span class="eyebrow">${isAdmin()?'Administrador':'Usuario'}</span>
-        <h2>Hola, ${esc(PLATFORM.profile?.full_name || PLATFORM.user.email)}</h2>
+      <div class="section-heading mascot-heading">
+        <div class="mascot-heading-copy">
+          <span class="eyebrow">${isAdmin()?'Administrador':'Usuario'}</span>
+          <h2>Hola, ${esc(PLATFORM.profile?.full_name || PLATFORM.user.email)}</h2>
+        </div>
+        <img class="section-mascot" src="elementos%20del%20proyecto/cecyto-tablet.png"
+          alt="" aria-hidden="true" loading="lazy" decoding="async">
       </div>
       <section class="grid">
         <article class="card"><h3>Mis estudios</h3><p>Consulta reglamentos e información vial.</p><button class="btn" onclick="go('reglamento')">Abrir reglamento</button></article>
@@ -562,8 +567,13 @@ async function adminPanel() {
     return;
   }
   $('#app').innerHTML = `
-    <div class="section-heading"><span class="eyebrow">Acceso administrador</span>
-      <h2>Panel administrativo</h2>
+    <div class="section-heading mascot-heading">
+      <div class="mascot-heading-copy">
+        <span class="eyebrow">Acceso administrador</span>
+        <h2>Panel administrativo</h2>
+      </div>
+      <img class="section-mascot" src="elementos%20del%20proyecto/cecyto-navidad.png"
+        alt="" aria-hidden="true" loading="lazy" decoding="async">
     </div>
     <div id="adminDashboard"><p>Cargando resumen…</p></div>
     <section class="admin-tabs grid mt-3">

@@ -1,5 +1,5 @@
 /* Tema claro: variables globales de fondo, texto, acentos, bordes y sombras. */
-:root{color-scheme:light;--bg:#f3f6f2;--card:#fff;--tx:#182a24;--mut:#65756e;--pri:#174b3e;--pri2:#286b55;--acc:#edbd4a;--ok:#18794e;--bad:#b83e3e;--bd:#dce6df;--soft:#e8f1eb;--shadow:0 12px 32px #153e2910}
+:root{color-scheme:light;--bg:#a8c9ae;--card:#f8faf6;--tx:#182a24;--mut:#4e6254;--pri:#174b3e;--pri2:#286b55;--acc:#edbd4a;--ok:#18794e;--bad:#b83e3e;--bd:#91b99a;--soft:#c2d9c5;--shadow:0 12px 32px #153e2918}
 /* Sustituye la paleta por tonos oscuros cuando el sistema usa modo oscuro. */
 @media(prefers-color-scheme:dark){:root{color-scheme:dark;--bg:#111a17;--card:#1a2722;--tx:#edf4ef;--mut:#a4b5aa;--pri:#173f34;--pri2:#5bb58a;--acc:#e8bd58;--ok:#238b5b;--bad:#c84e4e;--bd:#34443b;--soft:#25392f;--shadow:0 12px 32px #0003}}
 /* Incluye bordes y rellenos en el tamano declarado para simplificar medidas. */
@@ -7,7 +7,7 @@
 /* Desplaza suavemente la pagina cuando se navega a una posicion. */
 html{scroll-behavior:smooth}
 /* Establece tipografia, colores, margen y espaciado general del documento. */
-body{margin:0;font-family:Inter,ui-sans-serif,system-ui,-apple-system,"Segoe UI",sans-serif;background:var(--bg);color:var(--tx);line-height:1.6}
+body{margin:0;font-family:Inter,ui-sans-serif,system-ui,-apple-system,"Segoe UI",sans-serif;background-color:var(--bg);background-image:radial-gradient(ellipse at 8% 8%,color-mix(in srgb,var(--pri2) 20%,transparent) 0,transparent 31rem),radial-gradient(ellipse at 92% 58%,color-mix(in srgb,var(--acc) 14%,transparent) 0,transparent 34rem),linear-gradient(145deg,var(--bg) 0%,color-mix(in srgb,var(--bg) 65%,var(--soft)) 52%,var(--bg) 100%);color:var(--tx);line-height:1.6}
 
 /* Encabezado y navegacion principal: distribucion, presentacion y estados. */
 /* Crea la franja verde superior y recorta sus adornos visuales. */
@@ -55,6 +55,16 @@ main{max-width:960px;min-height:65vh;margin:auto;padding:28px 20px 46px}
 .section-heading h2,.section-heading h3{margin:0}
 /* Reduce el espacio entre el titulo de seccion y su descripcion. */
 .section-heading p{margin:4px 0 0}
+.mascot-heading{display:flex;align-items:center;justify-content:space-between;gap:14px}
+.mascot-heading-copy{min-width:0}
+.section-mascot{display:block;flex:0 0 auto;width:96px;height:124px;object-fit:contain;object-position:center}
+.section-heading.mascot-decorated{position:relative;min-height:92px;padding-right:88px}
+.section-heading.mascot-decorated>.section-mascot{position:absolute;top:50%;right:0;width:72px;height:92px;transform:translateY(-50%)}
+.mascot-title{display:flex;align-items:center;justify-content:space-between;gap:12px}
+.mascot-title>.section-mascot{width:56px;height:72px}
+.mascot-notice{display:flex;align-items:center;gap:14px}
+.mascot-notice p{flex:1}
+.mascot-notice .section-mascot{width:72px;height:94px}
 /* Distribuye tarjetas en dos columnas de igual tamano. */
 .grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}
 /* Da a cada tarjeta fondo, borde, esquinas y sombra. */
@@ -159,7 +169,7 @@ details[open] summary:after{content:"−"}
 /* Centra el mensaje final y usa una tipografia secundaria. */
 footer{padding:20px;text-align:center;color:var(--mut);font-size:.84rem}
 /* Reorganiza portada, tarjetas, acciones y navegacion en pantallas estrechas. */
-@media(max-width:640px){header{padding:14px 18px}main{padding:20px 14px 34px}.hero{grid-template-columns:1fr;padding:27px 22px}.hero-photo{justify-self:start;max-width:100%;height:auto;aspect-ratio:2 / 1}.grid{grid-template-columns:1fr}.hero-actions .btn{width:100%}.card{padding:17px;border-radius:15px}nav{justify-content:flex-start}.penalty-grid{grid-template-columns:repeat(3,min(82vw,280px));overflow-x:auto;padding:2px 2px 12px;scroll-snap-type:x mandatory}.penalty-card{scroll-snap-align:start}}
+@media(max-width:640px){header{padding:14px 18px}main{padding:20px 14px 34px}.hero{grid-template-columns:1fr;padding:27px 22px}.hero-photo{justify-self:start;max-width:100%;height:auto;aspect-ratio:2 / 1}.grid{grid-template-columns:1fr}.hero-actions .btn{width:100%}.card{padding:17px;border-radius:15px}nav{justify-content:flex-start}.penalty-grid{grid-template-columns:repeat(3,min(82vw,280px));overflow-x:auto;padding:2px 2px 12px;scroll-snap-type:x mandatory}.penalty-card{scroll-snap-align:start}.section-mascot{width:64px;height:90px}.mascot-notice .section-mascot{width:52px;height:76px}.section-heading.mascot-decorated{min-height:70px;padding-right:62px}.section-heading.mascot-decorated>.section-mascot{width:50px;height:68px}.mascot-title>.section-mascot{width:44px;height:60px}}
 /* Desactiva los desplazamientos y transiciones animadas si el usuario lo prefiere. */
 @media(prefers-reduced-motion:reduce){*,*:before,*:after{scroll-behavior:auto!important;transition:none!important}}
 
