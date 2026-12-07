@@ -6,13 +6,15 @@ Aplicación educativa de cultura y prevención vial para Villa Victoria, Estado 
 
 - Inicio, educación vial, señales, semáforos, reglamento, infracciones, prevención, impacto vial, galería, juego de tres retos, cuestionario de diez preguntas, asistente y contacto.
 - Registro, inicio de sesión, cierre de sesión y recuperación de contraseña con Supabase Auth.
-- Sesión no persistente: al recargar o abrir el sitio de nuevo, solicita autenticación.
+- Sesión persistente con Supabase Auth; el usuario puede cerrar y volver a abrir el navegador sin perder el acceso.
 - Rol `user` por defecto y rol `admin` asignado desde SQL, nunca desde el formulario público.
 - Panel de administración: perfiles/roles, reglamento, infracciones, preguntas, cuestionarios, resultados, multas, fuentes y estadísticas.
 - Administración de multas: crear, actualizar y borrar folios asociados a una cuenta.
 - Consulta de multas por placa: solo muestra las multas que pertenecen a la cuenta autenticada.
 - Estadísticas con Chart.js. Si no existen registros con fuente verificable, muestra un estado vacío; no inventa cifras.
-- Resultados de cuestionarios guardados localmente y vinculados a Supabase al iniciar sesión.
+- Los borradores de formularios y el progreso del cuestionario y el juego se guardan automáticamente en el navegador; las contraseñas no se almacenan como borradores.
+- Los registros enviados se guardan en Supabase y los intentos del cuestionario se vinculan a la cuenta al iniciar sesión.
+- Los borradores locales permanecen en el mismo navegador y dispositivo; los registros enviados a Supabase están disponibles al volver a iniciar sesión.
 
 ## Estructura
 

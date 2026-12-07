@@ -25,7 +25,7 @@ function initPlatform() {
   if (config.url && config.anonKey && window.supabase) {
     PLATFORM.client = window.supabase.createClient(config.url, config.anonKey, {
       auth: {
-        persistSession: false,
+        persistSession: true,
         autoRefreshToken: true,
         detectSessionInUrl: true
       }
@@ -396,7 +396,7 @@ function cuenta() {
   $('#app').innerHTML = `
     <div class="row g-3">
       <div class="col-lg-6"><div class="card"><h2>Iniciar sesión</h2>
-        <form onsubmit="signInPlatform(event)">
+        <form data-persist-key="account-login" onsubmit="signInPlatform(event)">
           <label for="loginEmail">Correo electrónico</label><input id="loginEmail" type="email" autocomplete="email" required>
           <label for="loginPassword">Contraseña</label><input id="loginPassword" type="password" autocomplete="current-password" minlength="6" required>
           <button class="btn" type="submit">Entrar</button>
@@ -405,7 +405,7 @@ function cuenta() {
         <p id="authMessage" class="mut mt-3" aria-live="polite"></p>
       </div></div>
       <div class="col-lg-6"><div class="card"><h2>Crear cuenta</h2>
-        <form onsubmit="signUpPlatform(event)">
+        <form data-persist-key="account-registration" onsubmit="signUpPlatform(event)">
           <label for="registerName">Nombre completo</label><input id="registerName" type="text" autocomplete="name" minlength="3" required>
           <label for="registerEmail">Correo electrónico</label><input id="registerEmail" type="email" autocomplete="email" required>
           <label for="registerPassword">Contraseña</label><input id="registerPassword" type="password" autocomplete="new-password" minlength="6" required>
@@ -439,7 +439,7 @@ async function signInPlatform(event) {
 
 async function migrateLocalQuizHistory() {
   if (!PLATFORM.client || !PLATFORM.user) return;
-  const history = DB.get('historial', []);
+  const history = getQuizHistory();
   if (!history.length) return;
   const rows = history.map(item => ({
     user_id: PLATFORM.user.id,
@@ -497,15 +497,8 @@ async function signOutPlatform() {
 async function platformFinishQuiz() {
   if (typeof quiz !== 'undefined' && quiz) {
     const pct = Math.round(quiz.score / quiz.questions.length * 100);
-    const history = DB.get('historial', []);
-    history.unshift({
-      fecha: new Date().toLocaleString('es-MX'),
-      score: quiz.score,
-      total: quiz.questions.length,
-      pct
-    });
-    DB.set('historial', history.slice(0,30));
-
+    let resultSaved = false;
+    let saveError = null;
     if (PLATFORM.client && PLATFORM.user) {
       const { error } = await PLATFORM.client.from('quiz_attempts').insert({
         user_id: PLATFORM.user.id,
@@ -513,7 +506,28 @@ async function platformFinishQuiz() {
         total: quiz.questions.length,
         percentage: pct
       });
-      if (error) console.error('No se pudo guardar el resultado:', error.message);
+      if (error) {
+        console.error('No se pudo guardar el resultado en Supabase:', error.message);
+        saveError = error.message;
+      } else {
+        resultSaved = true;
+      }
+    }
+
+    if (!resultSaved) {
+      const history = getQuizHistory();
+      history.unshift({
+        fecha: new Date().toLocaleString('es-MX'),
+        score: quiz.score,
+        total: quiz.questions.length,
+        pct
+      });
+      resultSaved = DB.set('historial', history);
+    }
+    if (resultSaved) {
+      DB.remove(QUIZ_PROGRESS_KEY);
+    } else {
+      saveError = saveError || 'No se pudo guardar el resultado en este dispositivo.';
     }
 
     $('#app').innerHTML = `
@@ -521,6 +535,7 @@ async function platformFinishQuiz() {
         <p class="text-center">${quiz.score} de ${quiz.questions.length} correctas.<br>
           <b>${pct >= 70 ? 'Buen trabajo. Sigue practicando decisiones seguras.' : 'Repasa la guía e inténtalo de nuevo.'}</b>
         </p>
+        ${saveError ? `<p class="mut" role="alert">No se pudo guardar el resultado: ${esc(saveError)}</p>` : ''}
         <button class="btn" onclick="startQuiz()">Intentar de nuevo</button>
         <button class="btn alt" onclick="go('historial')">Ver historial</button>
       </div>`;
@@ -528,7 +543,7 @@ async function platformFinishQuiz() {
 }
 
 function historial() {
-  const localHistory = DB.get('historial', []);
+  const localHistory = getQuizHistory();
   if (PLATFORM.client && PLATFORM.user) {
     PLATFORM.client
       .from('quiz_attempts')
@@ -536,12 +551,13 @@ function historial() {
       .eq('user_id', PLATFORM.user.id)
       .order('created_at', { ascending: false })
       .then(({ data, error }) => {
-        renderHistory(error ? localHistory : (data || []).map(item => ({
+        const remoteHistory = (data || []).map(item => ({
           pct: item.percentage,
           score: item.score,
           total: item.total,
           fecha: new Date(item.created_at).toLocaleString('es-MX')
-        })));
+        }));
+        renderHistory(error || !remoteHistory.length ? localHistory : remoteHistory);
       });
   } else {
     renderHistory(localHistory);
@@ -631,7 +647,7 @@ async function adminFineManagement() {
       <p class="mut">Emite, actualiza o elimina registros asociados a una cuenta. Registra el fundamento y verifica el importe antes de guardar.</p>
     </div>
     <button class="btn alt compact mb-3" onclick="go('admin')">Volver al panel</button>
-    <form id="fineForm" class="card" onsubmit="saveTrafficFine(event)">
+    <form id="fineForm" class="card" data-persist-key="traffic-fine" onsubmit="saveTrafficFine(event)">
       <input id="fineId" type="hidden">
       <div class="row g-2">
         <div class="col-md-6"><label for="fineUser">Usuario propietario</label>
@@ -692,6 +708,7 @@ async function adminFineManagement() {
         `<option value="${esc(infraction.id)}">${esc(infraction.name)}</option>`
       ).join('');
   }
+  window.CECYTO_PERSISTENCE?.restoreFormDraft($('#fineForm'));
   await refreshTrafficFines();
 }
 
@@ -766,7 +783,7 @@ async function saveTrafficFine(event) {
     message.textContent = result.error.message;
     return;
   }
-  resetFineForm();
+  resetFineForm(true);
   $('#fineFormMessage').textContent = 'El registro de multa se guardó correctamente.';
   await refreshTrafficFines();
 }
@@ -775,6 +792,9 @@ function editTrafficFine(id) {
   if (!isAdmin()) return;
   const fine = FINE_RECORDS.get(String(id));
   if (!fine) return;
+  const form = $('#fineForm');
+  if (window.CECYTO_PERSISTENCE?.hasFormDraft(form) &&
+      !confirm('Hay un borrador de multa sin guardar. ¿Quieres reemplazarlo con esta edición?')) return;
   $('#fineId').value = fine.id;
   $('#fineUser').value = fine.user_id;
   $('#fineInfraction').value = fine.infraction_id;
@@ -789,12 +809,15 @@ function editTrafficFine(id) {
   $('#fineSource').value = fine.source_url || '';
   $('#fineSaveButton').textContent = 'Guardar actualización';
   $('#fineFormMessage').textContent = `Editando folio ${fine.fine_number}.`;
+  window.CECYTO_PERSISTENCE?.saveFormDraft(form, null, true);
   $('#fineForm').scrollIntoView({ behavior:'smooth', block:'start' });
 }
 
-function resetFineForm() {
+function resetFineForm(saved = false) {
   const form = $('#fineForm');
   if (!form) return;
+  if (!saved && window.CECYTO_PERSISTENCE?.hasFormDraft(form) &&
+      !confirm('¿Descartar el borrador de multa guardado?')) return;
   form.reset();
   $('#fineId').value = '';
   $('#fineSaveButton').textContent = 'Registrar multa';
@@ -892,7 +915,7 @@ function adminForm(table) {
     statistics_sources: ['name','url','description']
   };
   if (!fields[table]) return '';
-  return `<form class="card" onsubmit="adminCreate(event,'${table}')">
+  return `<form class="card" data-persist-key="admin-${table}" onsubmit="adminCreate(event,'${table}')">
     ${fields[table].map(field => {
       if (field === 'content' || field === 'description' || field === 'prevention' || field === 'feedback') {
         return `<label for="create_${field}">${esc(adminFieldLabel(field))}</label><textarea id="create_${field}" name="${field}" class="form-control mb-2"></textarea>`;

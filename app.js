@@ -28,15 +28,241 @@ const QUESTIONS = [
 
 const $ = selector => document.querySelector(selector);
 
+const UNREADABLE_STORAGE_KEYS = new Set();
+const REPORTED_STORAGE_ERRORS = new Set();
+const FORM_DRAFTS_STORAGE_KEY = 'cecyto-vial.form-drafts.v1';
+let storageWarningShown = false;
+
+function reportStorageError(key, message, error) {
+  if (!REPORTED_STORAGE_ERRORS.has(key)) {
+    REPORTED_STORAGE_ERRORS.add(key);
+    console.error(message, error);
+  }
+  if (!storageWarningShown) {
+    storageWarningShown = true;
+    window.alert(message);
+  }
+}
+
+function readStoredJson(key, defaultValue) {
+  let serialized;
+  try {
+    serialized = localStorage.getItem(key);
+  } catch (error) {
+    UNREADABLE_STORAGE_KEYS.add(key);
+    reportStorageError(key, 'No se pudieron leer los datos guardados en este dispositivo.', error);
+    return defaultValue;
+  }
+  if (serialized === null) return defaultValue;
+  try {
+    return JSON.parse(serialized) ?? defaultValue;
+  } catch (error) {
+    UNREADABLE_STORAGE_KEYS.add(key);
+    reportStorageError(key, 'Los datos guardados no se pudieron leer y se conservaron sin sobrescribir.', error);
+    return defaultValue;
+  }
+}
+
+function writeStoredJson(key, value) {
+  if (UNREADABLE_STORAGE_KEYS.has(key)) {
+    reportStorageError(key, 'No se guardaron cambios para proteger los datos existentes que no se pudieron leer.', new Error(key));
+    return false;
+  }
+  try {
+    localStorage.setItem(key, JSON.stringify(value));
+    return true;
+  } catch (error) {
+    reportStorageError(key, 'No fue posible guardar los datos en este dispositivo. Revisa el espacio disponible del navegador.', error);
+    return false;
+  }
+}
+
 const DB = {
   get(key, defaultValue) {
-    try { return JSON.parse(localStorage.getItem(key)) ?? defaultValue; }
-    catch { return defaultValue; }
+    return readStoredJson(key, defaultValue);
   },
   set(key, value) {
-    try { localStorage.setItem(key, JSON.stringify(value)); }
-    catch { alert('No fue posible guardar los datos en este dispositivo.'); }
+    return writeStoredJson(key, value);
+  },
+  remove(key) {
+    if (UNREADABLE_STORAGE_KEYS.has(key)) {
+      reportStorageError(key, 'No se eliminaron datos que no pudieron leerse.', new Error(key));
+      return false;
+    }
+    try {
+      localStorage.removeItem(key);
+      return true;
+    } catch (error) {
+      reportStorageError(key, 'No fue posible actualizar los datos guardados en este dispositivo.', error);
+      return false;
+    }
   }
+};
+
+function getQuizHistory() {
+  const history = DB.get('historial', []);
+  if (Array.isArray(history)) return history;
+  UNREADABLE_STORAGE_KEYS.add('historial');
+  reportStorageError(
+    'historial',
+    'El historial no se pudo validar y se conservó sin sobrescribir.',
+    new TypeError('Formato de historial no válido')
+  );
+  return [];
+}
+
+function persistentFormKey(form) {
+  const formName = form?.dataset.persistKey;
+  if (!formName) return null;
+  const userId = typeof PLATFORM !== 'undefined' && PLATFORM.user
+    ? PLATFORM.user.id
+    : 'guest';
+  return `${userId}:${formName}`;
+}
+
+function readFormDrafts() {
+  const drafts = DB.get(FORM_DRAFTS_STORAGE_KEY, {});
+  const validDraftStore = drafts &&
+    typeof drafts === 'object' &&
+    !Array.isArray(drafts) &&
+    Object.values(drafts).every(draft =>
+      draft &&
+      typeof draft === 'object' &&
+      !Array.isArray(draft) &&
+      draft.fields &&
+      typeof draft.fields === 'object' &&
+      !Array.isArray(draft.fields)
+    );
+  if (!validDraftStore) {
+    UNREADABLE_STORAGE_KEYS.add(FORM_DRAFTS_STORAGE_KEY);
+    reportStorageError(
+      FORM_DRAFTS_STORAGE_KEY,
+      'Los borradores no se pudieron leer y se conservaron sin sobrescribir.',
+      new TypeError('Formato de borradores no válido')
+    );
+    return null;
+  }
+  return drafts;
+}
+
+function isPersistentFormControl(control) {
+  if (!control || control.disabled) return false;
+  if (!['INPUT','SELECT','TEXTAREA'].includes(control.tagName)) return false;
+  const type = (control.type || '').toLowerCase();
+  if (['password','file','submit','button','reset','image'].includes(type)) return false;
+  if (type === 'hidden' && control.id !== 'fineId') return false;
+  return Boolean(control.name || control.id);
+}
+
+function persistentControlKey(control, index) {
+  if (control.type === 'radio') return `radio:${control.name}:${control.value}`;
+  return control.name || control.id || `field-${index}`;
+}
+
+function readPersistentControl(control) {
+  if (control.type === 'checkbox' || control.type === 'radio') return control.checked;
+  if (control.tagName === 'SELECT' && control.multiple) {
+    return Array.from(control.selectedOptions, option => option.value);
+  }
+  return control.value;
+}
+
+function writePersistentControl(control, value) {
+  if (control.type === 'checkbox' || control.type === 'radio') {
+    control.checked = value === true;
+    return;
+  }
+  if (control.tagName === 'SELECT' && control.multiple && Array.isArray(value)) {
+    Array.from(control.options).forEach(option => {
+      option.selected = value.includes(option.value);
+    });
+    return;
+  }
+  if (control.tagName === 'SELECT' &&
+      !Array.from(control.options).some(option => option.value === String(value))) return;
+  control.value = value == null ? '' : String(value);
+}
+
+function collectPersistentFormValues(form) {
+  const values = {};
+  Array.from(form.elements).forEach((control, index) => {
+    if (isPersistentFormControl(control)) {
+      values[persistentControlKey(control, index)] = readPersistentControl(control);
+    }
+  });
+  return values;
+}
+
+function savePersistentFormDraft(form, changedControl, replace = false) {
+  const key = persistentFormKey(form);
+  if (!key) return false;
+  const drafts = readFormDrafts();
+  if (!drafts) return false;
+
+  const previous = drafts[key]?.fields || {};
+  const fields = replace ? {} : { ...previous };
+  if (changedControl && isPersistentFormControl(changedControl)) {
+    const index = Array.from(form.elements).indexOf(changedControl);
+    fields[persistentControlKey(changedControl, index)] = readPersistentControl(changedControl);
+  } else {
+    Object.assign(fields, collectPersistentFormValues(form));
+  }
+  drafts[key] = { fields, updatedAt: new Date().toISOString() };
+  return DB.set(FORM_DRAFTS_STORAGE_KEY, drafts);
+}
+
+function restorePersistentFormDraft(form) {
+  const key = persistentFormKey(form);
+  if (!key) return false;
+  const drafts = readFormDrafts();
+  const fields = drafts?.[key]?.fields;
+  if (!fields || typeof fields !== 'object' || Array.isArray(fields)) return false;
+
+  Array.from(form.elements).forEach((control, index) => {
+    if (!isPersistentFormControl(control)) return;
+    const fieldKey = persistentControlKey(control, index);
+    if (Object.prototype.hasOwnProperty.call(fields, fieldKey)) {
+      writePersistentControl(control, fields[fieldKey]);
+    }
+  });
+  return true;
+}
+
+function hasPersistentFormDraft(form) {
+  const key = persistentFormKey(form);
+  if (!key) return false;
+  const drafts = readFormDrafts();
+  return Boolean(drafts?.[key]?.fields && Object.keys(drafts[key].fields).length);
+}
+
+function clearPersistentFormDraft(form) {
+  const key = persistentFormKey(form);
+  if (!key) return false;
+  const drafts = readFormDrafts();
+  if (!drafts || !Object.prototype.hasOwnProperty.call(drafts, key)) return true;
+  delete drafts[key];
+  return DB.set(FORM_DRAFTS_STORAGE_KEY, drafts);
+}
+
+function trackPersistentForms() {
+  $('#app').querySelectorAll('form[data-persist-key]').forEach(form => {
+    if (form.dataset.persistenceBound) return;
+    restorePersistentFormDraft(form);
+    const saveChangedField = event => savePersistentFormDraft(form, event.target);
+    form.addEventListener('input', saveChangedField);
+    form.addEventListener('change', saveChangedField);
+    form.addEventListener('reset', () => {
+      window.setTimeout(() => clearPersistentFormDraft(form), 0);
+    });
+    form.dataset.persistenceBound = 'true';
+  });
+}
+
+window.CECYTO_PERSISTENCE = {
+  restoreFormDraft: restorePersistentFormDraft,
+  saveFormDraft: savePersistentFormDraft,
+  clearFormDraft: clearPersistentFormDraft,
+  hasFormDraft: hasPersistentFormDraft
 };
 
 const esc = value => String(value).replace(/[&<>"']/g, character => ({
@@ -46,6 +272,10 @@ const esc = value => String(value).replace(/[&<>"']/g, character => ({
 let quiz = null;
 let gameScore = 0;
 let gameRound = 0;
+let gameChoice = null;
+let gameProgressLoaded = false;
+const QUIZ_PROGRESS_KEY = 'cecyto-vial.quiz-progress.v1';
+const GAME_PROGRESS_KEY = 'cecyto-vial.game-progress.v1';
 
 const NAV = [
   ['inicio','Inicio'],['educacion','Educación'],['senales','Señales'],['semaforos','Semáforos'],
@@ -164,64 +394,219 @@ function galeria(){
 }
 
 function juego(){
-  if(gameRound===0){gameScore=0}
   const situations=[
     {q:'Vas conduciendo y comienza una lluvia intensa. ¿Qué haces?',o:['Aumento velocidad','Reduzco velocidad y aumento distancia','Me pego al vehículo de adelante'],a:1,e:'Menos velocidad y mayor distancia dan más tiempo para reaccionar.'},
     {q:'Te acercas a un cruce peatonal con personas esperando. ¿Qué haces?',o:['Cedo el paso y reduzco','Toco el claxon para que esperen','Acelero para cruzar primero'],a:0,e:'Reduce y cede el paso de forma segura.'},
     {q:'Recibes un mensaje mientras conduces. ¿Cuál es la decisión segura?',o:['Lo leo rápidamente','Lo ignoro hasta estar estacionado en un lugar seguro','Lo respondo al llegar al semáforo'],a:1,e:'Evita usar el teléfono mientras conduces.'}
   ];
-  if(gameRound>=situations.length){$('#app').innerHTML=`<div class="card"><div class="big">🎮 ${gameScore}/${situations.length}</div><h2 style="text-align:center">¡Reto completado!</h2><p style="text-align:center">${gameScore===situations.length?'¡Excelente conducción preventiva!':'Repasa las recomendaciones y vuelve a intentarlo.'}</p><button class="btn" onclick="gameRound=0;juego()">Jugar otra vez</button></div>`;return}
+  restoreGameProgress();
+  if(gameRound>=situations.length){$('#app').innerHTML=`<div class="card"><div class="big">🎮 ${gameScore}/${situations.length}</div><h2 style="text-align:center">¡Reto completado!</h2><p style="text-align:center">${gameScore===situations.length?'¡Excelente conducción preventiva!':'Repasa las recomendaciones y vuelve a intentarlo.'}</p><button class="btn" onclick="restartGame()">Jugar otra vez</button></div>`;return}
   const x=situations[gameRound];
-  $('#app').innerHTML=`<div class="card"><div class="bar"><i style="width:${(gameRound/situations.length)*100}%"></i></div><p class="mut">Reto ${gameRound+1} de ${situations.length}</p><h2>${x.q}</h2>${x.o.map((o,i)=>`<button class="opt" onclick="answerGame(${i},this)">${o}</button>`).join('')}<p id="gameFeedback" class="mut" aria-live="polite"></p><button id="gameNext" class="btn hide" onclick="gameRound++;juego()">Siguiente reto</button></div>`;
+  $('#app').innerHTML=`<div class="card"><div class="bar"><i style="width:${(gameRound/situations.length)*100}%"></i></div><p class="mut">Reto ${gameRound+1} de ${situations.length}</p><h2>${x.q}</h2>${x.o.map((o,i)=>`<button class="opt" onclick="answerGame(${i},this)">${o}</button>`).join('')}<p id="gameFeedback" class="mut" aria-live="polite"></p><button id="gameNext" class="btn hide" onclick="nextGameRound()">Siguiente reto</button></div>`;
   window.currentGameQuestion=x;
+  if (gameChoice !== null) {
+    const buttons = document.querySelectorAll('.opt');
+    buttons[x.a].classList.add('ok');
+    if (gameChoice !== x.a) buttons[gameChoice].classList.add('bad');
+    $('#gameFeedback').textContent =
+      (gameChoice === x.a ? '✅ ¡Buena decisión! ' : '❌ Esa decisión aumenta el riesgo. ') + x.e;
+    $('#gameNext').classList.remove('hide');
+  }
+}
+
+function restoreGameProgress(){
+  if (gameProgressLoaded) return;
+  const progress = DB.get(GAME_PROGRESS_KEY, null);
+  if (progress !== null) {
+    const answeredCount = progress.round + (progress.choice === null ? 0 : 1);
+    const valid = Number.isInteger(progress.round) &&
+      progress.round >= 0 && progress.round <= 3 &&
+      Number.isInteger(progress.score) &&
+      progress.score >= 0 && progress.score <= Math.min(answeredCount, 3) &&
+      (progress.choice === null ||
+        (progress.round < 3 &&
+         Number.isInteger(progress.choice) && progress.choice >= 0 && progress.choice < 3));
+    if (valid) {
+      gameRound = progress.round;
+      gameScore = progress.score;
+      gameChoice = progress.choice;
+    } else {
+      UNREADABLE_STORAGE_KEYS.add(GAME_PROGRESS_KEY);
+      reportStorageError(
+        GAME_PROGRESS_KEY,
+        'El progreso del juego no se pudo validar y se conservó sin sobrescribir.',
+        new TypeError('Formato de progreso no válido')
+      );
+    }
+  }
+  gameProgressLoaded = true;
+}
+
+function saveGameProgress(){
+  return DB.set(GAME_PROGRESS_KEY, {
+    round: gameRound,
+    score: gameScore,
+    choice: gameChoice
+  });
+}
+
+function nextGameRound(){
+  if (gameChoice === null) return;
+  gameRound++;
+  gameChoice = null;
+  saveGameProgress();
+  juego();
+}
+
+function restartGame(){
+  if (!DB.remove(GAME_PROGRESS_KEY)) return;
+  gameRound = 0;
+  gameScore = 0;
+  gameChoice = null;
+  gameProgressLoaded = true;
+  juego();
 }
 
 function answerGame(choice,el){
   if(document.querySelector('.opt.ok,.opt.bad'))return;
   const x=window.currentGameQuestion,buttons=document.querySelectorAll('.opt');
+  gameChoice=choice;
   buttons[x.a].classList.add('ok');
   if(choice===x.a)gameScore++;else el.classList.add('bad');
   $('#gameFeedback').textContent=(choice===x.a?'✅ ¡Buena decisión! ':'❌ Esa decisión aumenta el riesgo. ')+x.e;
   $('#gameNext').classList.remove('hide');
+  saveGameProgress();
 }
 
 function quizMenu(){
-  $('#app').innerHTML=`<div class="card"><h2>Cuestionario vial</h2><p>Responde diez preguntas y revisa tu resultado.</p><button class="btn" onclick="startQuiz()">Comenzar cuestionario</button><button class="btn alt" onclick="go('historial')">Ver resultados anteriores</button></div>`;
+  const savedProgress = readQuizProgress();
+  $('#app').innerHTML=`<div class="card"><h2>Cuestionario vial</h2><p>Responde diez preguntas y revisa tu resultado.</p>${savedProgress
+    ? '<button class="btn" onclick="resumeQuiz()">Continuar cuestionario</button><button class="btn alt" onclick="startNewQuiz()">Comenzar uno nuevo</button>'
+    : '<button class="btn" onclick="startQuiz()">Comenzar cuestionario</button>'}<button class="btn alt" onclick="go('historial')">Ver resultados anteriores</button></div>`;
 }
 
 function startQuiz(){
-  quiz={questions:[...QUESTIONS].sort(()=>Math.random()-.5),index:0,score:0};
+  if (readQuizProgress()) {
+    startNewQuiz();
+    return;
+  }
+  beginQuiz();
+}
+
+function beginQuiz(){
+  quiz={questions:[...QUESTIONS].sort(()=>Math.random()-.5),index:0,score:0,selectedChoice:null};
+  saveQuizProgress();
   showQuestion();
+}
+
+function startNewQuiz(){
+  if (readQuizProgress() && !confirm('Hay un cuestionario sin terminar. ¿Quieres reemplazar ese progreso e iniciar uno nuevo?')) return;
+  if (!clearQuizProgress()) return;
+  beginQuiz();
+}
+
+function readQuizProgress(){
+  const draft = DB.get(QUIZ_PROGRESS_KEY, null);
+  if (draft === null) return null;
+  const order = draft?.questionOrder;
+  const answeredCount = draft?.index + (draft?.selectedChoice === null ? 0 : 1);
+  const valid = draft?.version === 1 &&
+    Array.isArray(order) &&
+    order.length === QUESTIONS.length &&
+    order.every(index => Number.isInteger(index) && index >= 0 && index < QUESTIONS.length) &&
+    new Set(order).size === QUESTIONS.length &&
+    Number.isInteger(draft.index) && draft.index >= 0 && draft.index < order.length &&
+    Number.isInteger(draft.score) && draft.score >= 0 && draft.score <= answeredCount &&
+    (draft.selectedChoice === null ||
+      (Number.isInteger(draft.selectedChoice) &&
+       draft.selectedChoice >= 0 &&
+       draft.selectedChoice < QUESTIONS[order[draft.index]].o.length));
+  if (valid) return draft;
+
+  UNREADABLE_STORAGE_KEYS.add(QUIZ_PROGRESS_KEY);
+  reportStorageError(
+    QUIZ_PROGRESS_KEY,
+    'El progreso del cuestionario no se pudo validar y se conservó sin sobrescribir.',
+    new TypeError('Formato de progreso no válido')
+  );
+  return null;
+}
+
+function saveQuizProgress(){
+  if (!quiz) return false;
+  return DB.set(QUIZ_PROGRESS_KEY, {
+    version: 1,
+    questionOrder: quiz.questions.map(question => QUESTIONS.indexOf(question)),
+    index: quiz.index,
+    score: quiz.score,
+    selectedChoice: quiz.selectedChoice ?? null
+  });
+}
+
+function resumeQuiz(){
+  const draft = readQuizProgress();
+  if (!draft) {
+    quizMenu();
+    return;
+  }
+  quiz = {
+    questions: draft.questionOrder.map(index => QUESTIONS[index]),
+    index: draft.index,
+    score: draft.score,
+    selectedChoice: draft.selectedChoice
+  };
+  showQuestion();
+}
+
+function clearQuizProgress(){
+  return DB.remove(QUIZ_PROGRESS_KEY);
 }
 
 function showQuestion(){
   const q=quiz.questions[quiz.index];
   $('#app').innerHTML=`<div class="card"><div class="bar"><i style="width:${quiz.index/quiz.questions.length*100}%"></i></div><p class="mut">Pregunta ${quiz.index+1} de ${quiz.questions.length}</p><h2>${q.q}</h2>${q.o.map((o,i)=>`<button class="opt" onclick="answerQuiz(${i},this)">${o}</button>`).join('')}<p id="quizFeedback" class="mut" aria-live="polite"></p><button id="quizNext" class="btn hide" onclick="nextQuestion()">${quiz.index+1===quiz.questions.length?'Ver resultado':'Siguiente'}</button></div>`;
+  if (quiz.selectedChoice !== null) {
+    const buttons = document.querySelectorAll('.opt');
+    buttons[q.a].classList.add('ok');
+    if (quiz.selectedChoice !== q.a) buttons[quiz.selectedChoice].classList.add('bad');
+    $('#quizFeedback').textContent =
+      (quiz.selectedChoice === q.a ? '✅ ¡Correcto! ' : '❌ Incorrecto. ') + q.e;
+    $('#quizNext').classList.remove('hide');
+  }
 }
 
 function answerQuiz(choice,el){
   if(document.querySelector('.opt.ok,.opt.bad'))return;
   const q=quiz.questions[quiz.index],buttons=document.querySelectorAll('.opt');
+  quiz.selectedChoice=choice;
   buttons[q.a].classList.add('ok');
   if(choice===q.a)quiz.score++;else el.classList.add('bad');
   $('#quizFeedback').textContent=(choice===q.a?'✅ ¡Correcto! ':'❌ Incorrecto. ')+q.e;
   $('#quizNext').classList.remove('hide');
+  saveQuizProgress();
 }
 
 function nextQuestion(){
   quiz.index++;
-  quiz.index<quiz.questions.length ? showQuestion() : finishQuiz();
+  if (quiz.index < quiz.questions.length) {
+    quiz.selectedChoice = null;
+    saveQuizProgress();
+    showQuestion();
+  } else {
+    finishQuiz();
+  }
 }
 
 function finishQuiz(){
-  const pct=Math.round(quiz.score/quiz.questions.length*100),history=DB.get('historial',[]);
+  const pct=Math.round(quiz.score/quiz.questions.length*100),history=getQuizHistory();
   history.unshift({fecha:new Date().toLocaleString('es-MX'),score:quiz.score,total:quiz.questions.length,pct});
-  DB.set('historial',history.slice(0,30));
+  const historySaved=DB.set('historial',history);
+  if(historySaved)clearQuizProgress();
   $('#app').innerHTML=`<div class="card"><div class="big">${pct}%</div><p style="text-align:center">${quiz.score} de ${quiz.questions.length} correctas.<br><b>${pct>=70?'¡Buen trabajo! Sigue practicando decisiones seguras.':'Repasa la guía e inténtalo de nuevo.'}</b></p><button class="btn" onclick="startQuiz()">Intentar de nuevo</button><button class="btn alt" onclick="go('educacion')">Repasar educación vial</button><button class="btn alt" onclick="go('historial')">Ver historial</button></div>`;
 }
 
 function historial(){
-  const h=DB.get('historial',[]);
+  const h=getQuizHistory();
   $('#app').innerHTML=`<div class="card"><h2>Historial de cuestionarios</h2>${h.length?h.map(x=>`<p><b>${x.pct}%</b> — ${x.score}/${x.total} correctas<br><span class="mut">${esc(x.fecha)}</span></p>`).join(''):'<p class="mut">Aún no has realizado cuestionarios en este dispositivo.</p>'}${h.length?'<button class="btn alt" onclick="clearHistory()">Borrar historial</button>':''}</div>`;
 }
 
@@ -263,6 +648,10 @@ function contacto(){
 }
 
 go('inicio');
-const appObserver = new MutationObserver(decorateAppWithMascot);
+const appObserver = new MutationObserver(() => {
+  decorateAppWithMascot();
+  trackPersistentForms();
+});
 appObserver.observe($('#app'), {childList:true});
 decorateAppWithMascot();
+trackPersistentForms();

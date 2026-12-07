@@ -29,7 +29,7 @@ Inicio, educación por tipo de usuario vial, señales, semáforos, orientación 
 - Inicio/cierre de sesión.
 - Recuperación de contraseña por correo.
 - Perfil en `profiles`, vinculado al identificador de `auth.users`.
-- La sesión usa `persistSession: false`: se pide iniciar sesión después de recargar o abrir de nuevo el sitio.
+- La sesión usa `persistSession: true` y Supabase Auth la conserva en el navegador; permite volver a entrar después de cerrar o recargar el sitio.
 - Nuevas cuentas reciben `user`. El primer administrador se asigna desde SQL Editor.
 
 ### Panel administrativo
@@ -46,7 +46,7 @@ Acceso exclusivo a `profiles.role = 'admin'`. El panel incluye indicadores y adm
 
 ### Cuestionarios e historial
 
-El cuestionario existente conserva diez preguntas y retroalimentación; el juego conserva tres retos. Los intentos se guardan en localStorage y, tras iniciar sesión, se migran a `quiz_attempts`. Los nuevos resultados autenticados se asocian al usuario.
+El cuestionario existente conserva diez preguntas y retroalimentación. Su progreso incompleto y el progreso del juego se guardan automáticamente en `localStorage` del navegador. Los borradores de formularios también se guardan allí y se separan por cuenta cuando hay una sesión; las contraseñas se excluyen. Los resultados sin sesión se guardan en el historial local y se migran a `quiz_attempts` al iniciar sesión. Los resultados autenticados se guardan en Supabase. Los registros enviados desde los formularios administrativos y las multas permanecen en sus tablas de Supabase; navegar entre módulos no los elimina. Los borradores locales permanecen en el mismo navegador y dispositivo.
 
 ### Estadísticas
 
