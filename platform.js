@@ -920,6 +920,15 @@ function adminForm(table) {
       if (field === 'content' || field === 'description' || field === 'prevention' || field === 'feedback') {
         return `<label for="create_${field}">${esc(adminFieldLabel(field))}</label><textarea id="create_${field}" name="${field}" class="form-control mb-2"></textarea>`;
       }
+      if (field === 'severity') {
+        return `<label for="create_${field}">${esc(adminFieldLabel(field))}</label>
+          <select id="create_${field}" name="${field}" class="form-select mb-2" required>
+            <option value="">Selecciona la gravedad</option>
+            <option value="leve">Leve</option>
+            <option value="grave">Grave</option>
+            <option value="supergrave">Supergrave</option>
+          </select>`;
+      }
       if (field === 'options') {
         return `<label for="create_${field}">Opciones (formato JSON)</label><textarea id="create_${field}" name="${field}" class="form-control mb-2" placeholder='["Opción 1","Opción 2"]'></textarea>`;
       }
@@ -944,6 +953,10 @@ async function adminCreate(event, table) {
     } else if (key === 'options') {
       try { payload[key] = JSON.parse(value); } catch { alert('Las opciones deben tener formato JSON válido.'); return; }
     } else payload[key] = value;
+  }
+  if (table === 'infractions' && !['leve','grave','supergrave'].includes(payload.severity)) {
+    alert('Selecciona una gravedad válida: leve, grave o supergrave.');
+    return;
   }
   if (table !== 'profiles' && !payload.is_active && event.currentTarget.querySelector('[name="is_active"]')?.checked === false) payload.is_active = false;
   const { error } = await PLATFORM.client.from(table).insert(payload);
