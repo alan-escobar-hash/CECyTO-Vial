@@ -607,7 +607,7 @@ function finishQuiz(){
 
 function historial(){
   const h=getQuizHistory();
-  $('#app').innerHTML=`<div class="card"><h2>Historial de cuestionarios</h2>${h.length?h.map(x=>`<p><b>${x.pct}%</b> — ${x.score}/${x.total} correctas<br><span class="mut">${esc(x.fecha)}</span></p>`).join(''):'<p class="mut">Aún no has realizado cuestionarios en este dispositivo.</p>'}${h.length?'<button class="btn alt" onclick="clearHistory()">Borrar historial</button>':''}</div>`;
+  $('#app').innerHTML=`<div class="card"><h2>Historial de cuestionarios</h2>${h.length?h.map(x=>`<p><b>${x.pct}%</b> — ${x.score}/${x.total} correctas<br><span class="mut">${esc(x.fecha)}</span></p>`).join(''):'<div class="notice"><p><b>Aún no hay resultados guardados en este dispositivo.</b></p><p>Responde el cuestionario para poner a prueba tus conocimientos. Al terminar, el resultado aparecerá aquí.</p><button class="btn" onclick="go(\'quiz\')">Responder cuestionario</button></div>'}${h.length?'<button class="btn alt" onclick="clearHistory()">Borrar historial</button>':''}</div>`;
 }
 
 function clearHistory(){

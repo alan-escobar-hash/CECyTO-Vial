@@ -229,6 +229,11 @@ async function enhancedMultas() {
     ['grave','Graves','#d18a23'],
     ['supergrave','Supergraves','#b93e3e']
   ];
+  const emptyGuidance = {
+    leve: 'Mantén la atención, señaliza tus maniobras y respeta los límites de velocidad.',
+    grave: 'Respeta los semáforos, usa el cinturón y cede el paso en los cruces.',
+    supergrave: 'Nunca conduzcas bajo efectos del alcohol ni pongas a otras personas en riesgo.'
+  };
   $('#app').innerHTML = `
     <div class="section-heading"><span class="eyebrow">Infracciones consultables</span>
       <h2>Guía de infracciones</h2>
@@ -246,7 +251,7 @@ async function enhancedMultas() {
                 ? `<span>${item.minimum_fine != null ? `$${esc(item.minimum_fine)} ` : ''}${item.maximum_fine != null ? `- $${esc(item.maximum_fine)} MXN` : 'MXN'}</span>`
                 : '<span class="mut">Monto pendiente de verificar</span>'}
               ${item.source_url ? `<br><a href="${esc(item.source_url)}" target="_blank" rel="noopener noreferrer">Fuente oficial</a>` : ''}
-            </li>`).join('') : '<li><span class="mut">No hay registros publicados.</span></li>'}</ul>
+            </li>`).join('') : `<li><strong>Aún no hay registros publicados.</strong><p>${emptyGuidance[severity]}</p></li>`}</ul>
         </article>`;
       }).join('')}
     </section>${lawLinks}`;
@@ -308,7 +313,10 @@ async function searchMyFines(event) {
     return;
   }
   if (!data?.length) {
-    result.innerHTML = '<p class="mut mt-3">No hay multas asociadas a esa placa y a tu cuenta.</p>';
+    result.innerHTML = `<div class="notice mt-3"><p><b>No encontramos multas asociadas a esa placa y a tu cuenta.</b></p>
+      <p>Verifica que escribiste la placa registrada. Solo aparecerán multas que un administrador haya asociado a tu perfil.</p>
+      <p>Si consideras que debería aparecer un registro, contacta a la administración para que revise los datos.</p>
+    </div>`;
     return;
   }
   result.innerHTML = `<section class="grid mt-3">${data.map(fine => `
@@ -326,12 +334,51 @@ async function searchMyFines(event) {
     </article>`).join('')}</section>`;
 }
 
+function renderOfficialStatistics() {
+  return `
+    <section class="mt-3" aria-labelledby="officialTrafficStatsTitle">
+      <h3 id="officialTrafficStatsTitle">Accidentes viales en Villa Victoria</h3>
+      <p>INEGI · ATUS · periodo 2023</p>
+      <div class="grid mt-3">
+        <article class="card"><div class="big">62</div><h4>Accidentes registrados</h4></article>
+        <article class="card"><div class="big">5</div><h4>Personas fallecidas en el lugar</h4></article>
+        <article class="card"><div class="big">43</div><h4>Personas heridas</h4></article>
+      </div>
+      <div class="notice mt-3">
+        <p><b>Alcance:</b> registros municipales de accidentes en zonas urbanas y suburbanas; ATUS excluye carreteras de jurisdicción federal.</p>
+        <p><b>Fuente:</b> INEGI, base anual ATUS 1997–2023. Las cifras de personas fallecidas cuentan a quienes murieron en el lugar del accidente.</p>
+        <p><a href="https://www.inegi.org.mx/contenidos/programas/accidentes/datosabiertos/atus_anual_csv.zip" target="_blank" rel="noopener noreferrer">Descargar la base oficial de INEGI (CSV)</a>
+          · <a href="https://www.inegi.org.mx/rnm/index.php/catalog/1115/study-description" target="_blank" rel="noopener noreferrer">Consultar metodología y cobertura</a></p>
+      </div>
+    </section>`;
+}
+
+function renderStatisticsGuidance(message) {
+  $('#statsContent').innerHTML = `
+    ${message ? `<div class="notice"><p><b>${esc(message)}</b></p>
+      <p>Las cifras oficiales de INEGI se muestran abajo aunque no haya conexión con los registros de CECyTO Vial.</p></div>` : ''}
+    ${renderOfficialStatistics()}
+    <section class="grid mt-3" aria-label="Temas de prevención vial">
+      <article class="card"><h3>Velocidad segura</h3>
+        <p>Adapta la velocidad al camino y reduce cerca de escuelas, cruces y zonas con peatones.</p>
+      </article>
+      <article class="card"><h3>Protección y atención</h3>
+        <p>Usa cinturón o casco, evita distracciones y no conduzcas con cansancio o bajo efectos del alcohol.</p>
+      </article>
+      <article class="card"><h3>Convivencia vial</h3>
+        <p>Cede el paso, respeta las señales y mantén libres banquetas y cruces peatonales.</p>
+      </article>
+    </section>
+    <div class="card mt-3"><h3>¿Cómo se completa este apartado?</h3>
+      <p>La administración puede registrar datos adicionales con periodo, unidad, municipio y fuente verificable. Las recomendaciones anteriores son contenido educativo y no cifras estadísticas.</p>
+    </div>${lawLinks}`;
+}
+
 async function estadisticas() {
   $('#app').innerHTML = `<div class="section-heading"><span class="eyebrow">Datos verificables</span><h2>Estadísticas e impacto</h2></div>
     <div id="statsContent" class="card"><p>Cargando información…</p></div>`;
   if (!PLATFORM.client) {
-    $('#statsContent').innerHTML = `<p><b>Sin conexión a Supabase.</b></p>
-      <p class="mut">No se muestran cifras municipales inventadas. Configura el proyecto y carga registros con fuente oficial.</p>`;
+    renderStatisticsGuidance('No hay conexión con la base de datos para consultar estadísticas.');
     return;
   }
   const { data, error } = await PLATFORM.client
@@ -340,22 +387,25 @@ async function estadisticas() {
     .order('period', { ascending: false })
     .limit(100);
   if (error) {
-    $('#statsContent').innerHTML = `<p>No fue posible consultar los datos.</p><p class="mut">${esc(error.message)}</p>`;
+    renderStatisticsGuidance(`No fue posible consultar las estadísticas: ${error.message}`);
     return;
   }
   if (!data?.length) {
-    $('#statsContent').innerHTML = `<p><b>No hay estadísticas registradas.</b></p>
-      <p class="mut">El módulo está vacío hasta que se publiquen datos con procedencia oficial.</p>`;
+    renderStatisticsGuidance('Aún no hay estadísticas verificables registradas.');
     return;
   }
   $('#statsContent').innerHTML = `
-    <div class="chart-box"><canvas id="statisticsChart" height="180"></canvas></div>
-    <div class="grid mt-3">${data.map(item => `
-      <article class="card"><h3>${esc(item.metric)}</h3>
-        <div class="big">${esc(item.value)} <small>${esc(item.unit || '')}</small></div>
-        <p class="mut">${esc(item.period)} · ${esc(item.category || '')} · ${esc(item.municipality || 'Villa Victoria')}</p>
-        ${item.source_url ? `<a href="${esc(item.source_url)}" target="_blank" rel="noopener noreferrer">${esc(item.source_name || 'Fuente oficial')}</a>` : ''}
-      </article>`).join('')}</div>`;
+    ${renderOfficialStatistics()}
+    <section class="mt-3" aria-label="Datos agregados registrados en CECyTO Vial">
+      <h3>Datos adicionales registrados en CECyTO Vial</h3>
+      <div class="chart-box"><canvas id="statisticsChart" height="180"></canvas></div>
+      <div class="grid mt-3">${data.map(item => `
+        <article class="card"><h3>${esc(item.metric)}</h3>
+          <div class="big">${esc(item.value)} <small>${esc(item.unit || '')}</small></div>
+          <p class="mut">${esc(item.period)} · ${esc(item.category || '')} · ${esc(item.municipality || 'Villa Victoria')}</p>
+          ${item.source_url ? `<a href="${esc(item.source_url)}" target="_blank" rel="noopener noreferrer">${esc(item.source_name || 'Fuente oficial')}</a>` : ''}
+        </article>`).join('')}</div>
+    </section>`;
   if (window.Chart) {
     new Chart(document.querySelector('#statisticsChart'), {
       type: 'bar',
@@ -365,7 +415,7 @@ async function estadisticas() {
           backgroundColor: '#286b55' }]
       },
       options: { responsive:true, maintainAspectRatio:false,
-        plugins:{ legend:{ display:true }, title:{ display:true, text:'Datos oficiales registrados' } } }
+        plugins:{ legend:{ display:true }, title:{ display:true, text:'Datos registrados en CECyTO Vial' } } }
     });
   }
 }
@@ -570,7 +620,10 @@ function renderHistory(history) {
       ${history.length ? history.map(item => `
         <p><b>${item.pct}%</b> — ${item.score}/${item.total} correctas
         <br><span class="mut">${esc(item.fecha)}</span></p>`).join('')
-        : '<p class="mut">Aún no has realizado cuestionarios.</p>'}
+        : `<div class="notice"><p><b>Aún no hay resultados guardados en esta cuenta.</b></p>
+            <p>Completa el cuestionario para revisar tu puntaje y seguir practicando educación vial.</p>
+            <button class="btn" onclick="go('quiz')">Responder cuestionario</button>
+          </div>`}
       ${history.length ? '<button class="btn alt" onclick="clearHistory()">Borrar historial local</button>' : ''}
     </div>`;
 }
@@ -724,7 +777,10 @@ async function refreshTrafficFines() {
   FINE_RECORDS.clear();
   (data || []).forEach(fine => FINE_RECORDS.set(String(fine.id), fine));
   if (!data?.length) {
-    $('#fineTableData').innerHTML = '<p class="mut p-3">Todavía no hay multas registradas.</p>';
+    $('#fineTableData').innerHTML = `<div class="notice m-3">
+      <p><b>Todavía no hay multas registradas.</b></p>
+      <p>Cuando se emita una multa real y se guarde con el usuario, folio, placa y fundamento correspondiente, aparecerá en esta lista. No se muestran registros de ejemplo como si fueran multas reales.</p>
+    </div>`;
     return;
   }
   $('#fineTableData').innerHTML = `
@@ -977,7 +1033,23 @@ async function refreshAdminTable(table) {
     return;
   }
   if (!data?.length) {
-    $('#adminTableData').innerHTML = '<p class="mut p-3">No hay registros.</p>';
+    const emptyGuidance = {
+      profiles: 'Los perfiles aparecerán cuando se creen cuentas en la plataforma.',
+      regulation_articles: 'Agrega artículos con su texto y referencia a la publicación oficial vigente.',
+      infractions: 'Agrega infracciones educativas con una gravedad permitida. Incluye una fuente verificable antes de publicar importes.',
+      assessments: 'Crea una evaluación para organizar preguntas y actividades.',
+      questions: 'Agrega preguntas asociadas a una evaluación para construir un cuestionario.',
+      statistics_records: 'Registra datos agregados con periodo, unidad y fuente verificable. No agregues cifras estimadas como datos oficiales.',
+      statistics_sources: 'Registra primero la institución o documento de origen de los datos estadísticos.'
+    };
+    const description = emptyGuidance[table] ||
+      (table === 'quiz_attempts'
+        ? 'Los resultados aparecerán cuando las personas completen el cuestionario.'
+        : 'Los registros aparecerán aquí cuando se agreguen desde el formulario.');
+    $('#adminTableData').innerHTML = `<div class="notice m-3">
+      <p><b>Aún no hay registros de ${esc(adminTableTitle(table).toLocaleLowerCase('es-MX'))}.</b></p>
+      <p>${description}</p>
+    </div>`;
     return;
   }
   const columns = Object.keys(data[0]).slice(0,8);
