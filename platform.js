@@ -76,7 +76,10 @@ async function loadPlatformProfile() {
 
 function renderAccountNavigation() {
   if (!PLATFORM.user) {
-    $('#nav').innerHTML = '';
+    $('#nav').innerHTML = `
+      <button class="${PLATFORM.page === 'estadisticas' ? 'on' : ''}"
+        aria-current="${PLATFORM.page === 'estadisticas' ? 'page' : 'false'}"
+        onclick="go('estadisticas')">Estadísticas</button>`;
     return;
   }
   const nav = [...PLATFORM_NAV];
@@ -87,7 +90,7 @@ function renderAccountNavigation() {
 }
 
 function platformGo(page) {
-  if (PLATFORM.user === null && page !== 'cuenta' && PLATFORM.client) {
+  if (PLATFORM.user === null && page !== 'cuenta' && page !== 'estadisticas' && PLATFORM.client) {
     PLATFORM.page = 'cuenta';
     renderAccountNavigation();
     cuenta();
@@ -377,6 +380,10 @@ function renderStatisticsGuidance(message) {
 async function estadisticas() {
   $('#app').innerHTML = `<div class="section-heading"><span class="eyebrow">Datos verificables</span><h2>Estadísticas e impacto</h2></div>
     <div id="statsContent" class="card"><p>Cargando información…</p></div>`;
+  if (!PLATFORM.user) {
+    renderStatisticsGuidance('Consulta pública: se muestran cifras oficiales de INEGI. Inicia sesión para consultar registros adicionales de CECyTO Vial.');
+    return;
+  }
   if (!PLATFORM.client) {
     renderStatisticsGuidance('No hay conexión con la base de datos para consultar estadísticas.');
     return;
