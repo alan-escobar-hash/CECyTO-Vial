@@ -222,39 +222,37 @@ async function enhancedMultas() {
     if (!error) infractions = data || [];
   }
 
-  if (!infractions.length) {
-    if (ORIGINAL_SCREENS.multas) ORIGINAL_SCREENS.multas();
-    else $('#app').innerHTML = '<div class="card"><h2>Infracciones</h2><p class="mut">Sin registros verificados en Supabase.</p></div>';
-    return;
-  }
   const groups = [
     ['leve','Leves','#1b7c54'],
     ['grave','Graves','#d18a23'],
     ['supergrave','Supergraves','#b93e3e']
   ];
-  const emptyGuidance = {
-    leve: 'Mantén la atención, señaliza tus maniobras y respeta los límites de velocidad.',
-    grave: 'Respeta los semáforos, usa el cinturón y cede el paso en los cruces.',
-    supergrave: 'Nunca conduzcas bajo efectos del alcohol ni pongas a otras personas en riesgo.'
-  };
   $('#app').innerHTML = `
     <div class="section-heading"><span class="eyebrow">Infracciones consultables</span>
       <h2>Guía de infracciones</h2>
-      <p class="mut">Los importes solo se muestran cuando cuentan con fuente y datos registrados.</p>
+      <p class="mut">Los ejemplos educativos completan categorías sin registros. No son una clasificación legal ni una tarifa oficial.</p>
     </div>
     <section class="penalty-grid">
       ${groups.map(([severity,title,color]) => {
-        const items = infractions.filter(x => x.severity === severity);
+        const registeredItems = infractions.filter(x => x.severity === severity);
+        const showingExamples = !registeredItems.length;
+        const items = showingExamples
+          ? EDUCATIONAL_INFRACTIONS.filter(item => item.severity === severity)
+          : registeredItems;
         return `<article class="card penalty-card" style="border-top-color:${color}">
-          <div class="penalty-header"><span class="penalty-tag">${title}</span></div>
+          <div class="penalty-header"><span class="penalty-tag">${title}</span>
+            ${showingExamples ? '<span class="penalty-badge">Ejemplos educativos</span>' : ''}</div>
           <ul class="penalty-list">${items.length ? items.map(item => `
             <li><strong>${esc(item.name)}</strong>
-              <p>${esc(item.description || item.prevention || '')}</p>
-              ${item.minimum_fine != null || item.maximum_fine != null
+              ${item.description ? `<p>${esc(item.description)}</p>` : ''}
+              ${item.prevention ? `<p><b>Prevención:</b> ${esc(item.prevention)}</p>` : ''}
+              ${showingExamples
+                ? '<span class="mut">Sin monto ni clasificación legal atribuida.</span>'
+                : item.minimum_fine != null || item.maximum_fine != null
                 ? `<span>${item.minimum_fine != null ? `$${esc(item.minimum_fine)} ` : ''}${item.maximum_fine != null ? `- $${esc(item.maximum_fine)} MXN` : 'MXN'}</span>`
                 : '<span class="mut">Monto pendiente de verificar</span>'}
-              ${item.source_url ? `<br><a href="${esc(item.source_url)}" target="_blank" rel="noopener noreferrer">Fuente oficial</a>` : ''}
-            </li>`).join('') : `<li><strong>Aún no hay registros publicados.</strong><p>${emptyGuidance[severity]}</p></li>`}</ul>
+              ${!showingExamples && item.source_url ? `<br><a href="${esc(item.source_url)}" target="_blank" rel="noopener noreferrer">Fuente oficial</a>` : ''}
+            </li>`).join('') : '<li><strong>No hay ejemplos ni registros disponibles.</strong></li>'}</ul>
         </article>`;
       }).join('')}
     </section>${lawLinks}`;

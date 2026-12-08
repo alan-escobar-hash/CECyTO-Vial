@@ -362,25 +362,40 @@ function reglamento(){
   $('#app').innerHTML=`<div class="section-heading"><span class="eyebrow">Marco aplicable · Villa Victoria</span><h2>Reglas y obligaciones viales</h2><p class="mut">En el municipio deben atenderse las disposiciones vigentes del Estado de México y las reglas locales publicadas por el Ayuntamiento. Esta lista es orientación, no una transcripción legal.</p></div>${TOPICS.map(x=>`<article class="card rules-card"><details><summary><span aria-hidden="true">${x.icon}</span>${x.name}</summary><ul>${x.rules.map(r=>`<li>${r}</li>`).join('')}</ul></details></article>`).join('')}<div class="notice"><p><b>Sobre la normativa local:</b> no atribuye artículos ni obligaciones exclusivas a Villa Victoria sin verificar su publicación oficial. Consulta el Bando Municipal vigente y cualquier reglamento aplicable en los portales oficiales. ${lawLinks}</p></div>`;
 }
 
+const EDUCATIONAL_INFRACTIONS = [
+  {severity:'leve', name:'Usar el celular al conducir', description:'Detén el vehículo en un lugar seguro antes de atender el teléfono.'},
+  {severity:'leve', name:'No señalizar un cambio de dirección o carril', description:'Usa las direccionales con anticipación y confirma que la maniobra sea segura.'},
+  {severity:'leve', name:'No respetar la velocidad preventiva en zona escolar', description:'Reduce la velocidad y mantén atención a peatones y estudiantes.'},
+  {severity:'grave', name:'Circular sin cinturón de seguridad', description:'Verifica que todas las personas ocupantes usen el cinturón antes de iniciar el viaje.'},
+  {severity:'grave', name:'Ignorar un semáforo o una señal de alto', description:'Detente antes de la línea y continúa únicamente cuando sea seguro y esté permitido.'},
+  {severity:'grave', name:'No ceder el paso en cruces peatonales', description:'Reduce la velocidad y permite el paso a quienes cruzan a pie.'},
+  {severity:'supergrave', name:'Conducir bajo los efectos del alcohol o drogas', description:'No conduzcas; organiza un traslado seguro con una persona sobria.'},
+  {severity:'supergrave', name:'Participar en carreras no autorizadas en la vía pública', description:'Evita competir en calles o caminos y respeta a todas las personas usuarias.'},
+  {severity:'supergrave', name:'Rebasar de forma peligrosa poniendo en riesgo a otras personas', description:'No realices adelantamientos sin visibilidad y espacio suficientes.'}
+];
+
 function multas(){
-  const penaltyGroups=[
-    {level:'Leves',tone:'leve',items:[
-      {name:'Usar el celular al conducir',action:'Detenerse en un sitio seguro y atender el teléfono fuera del volante.',price:'Ejemplo: $300 - $800 MXN'},
-      {name:'No respetar la velocidad en zona escolar',action:'Reducir la velocidad y mantener atención constante en áreas con peatones.',price:'Ejemplo: $500 - $1,200 MXN'},
-      {name:'No usar la luz de giro o señal de maniobra',action:'Hacer la maniobra con precaución y confirmar el espacio antes de cambiar de carril.',price:'Ejemplo: $300 - $800 MXN'}
-    ]},
-    {level:'Graves',tone:'grave',items:[
-      {name:'Circular sin cinturón de seguridad',action:'Asegurar a todos los ocupantes con el cinturón y verificar su uso antes de partir.',price:'Ejemplo: $500 - $1,200 MXN'},
-      {name:'Ignorar un semáforo o una señal de alto',action:'Detenerse antes de la línea y continuar solo cuando sea seguro y autorizado.',price:'Ejemplo: $800 - $2,000 MXN'},
-      {name:'No respetar cruces o pasos peatonales',action:'Ceder el paso y disminuir la velocidad al aproximarse a peatones y cruces.',price:'Ejemplo: $1,000 - $2,500 MXN'}
-    ]},
-    {level:'Supergraves',tone:'supergrave',items:[
-      {name:'Conducir bajo efectos del alcohol o drogas',action:'No conducir; pedir apoyo para trasladarse. Esta conducta puede implicar consecuencias adicionales, además de una multa.',price:'Ejemplo: $2,500 - $5,000 MXN o más'},
-      {name:'Exceso de velocidad muy elevado o maniobras peligrosas',action:'Ajustar la velocidad, evitar carreras y respetar la vía para prevenir accidentes graves.',price:'Ejemplo: $1,500 - $3,500 MXN'},
-      {name:'Rebasar con riesgo y poner en peligro a otras personas',action:'Evitar adelantamientos inseguros y ceder el paso cuando exista peligro real.',price:'Ejemplo: $2,000 - $4,000 MXN'}
-    ]}
+  const penaltyGroups = [
+    {severity:'leve', level:'Leves', tone:'leve'},
+    {severity:'grave', level:'Graves', tone:'grave'},
+    {severity:'supergrave', level:'Supergraves', tone:'supergrave'}
   ];
-  $('#app').innerHTML=`<div class="section-heading"><span class="eyebrow">Información educativa</span><h2>Infracciones, sanciones y costos</h2><p class="mut">Montos moderados de ejemplo para fines educativos; no son tarifas oficiales verificadas. El importe real depende de la norma vigente, la fecha y la autoridad.</p></div><section class="penalty-grid">${penaltyGroups.map(group=>`<article class="card penalty-card ${group.tone}"><div class="penalty-header"><span class="penalty-tag">${group.level}</span><span class="penalty-badge">Ejemplos</span></div><ul class="penalty-list">${group.items.map(item=>`<li><strong>${item.name}</strong><p>${item.action}</p><span>${item.price}</span></li>`).join('')}</ul></article>`).join('')}</section><div class="notice"><p><b>Importante:</b> estas cantidades son referencias didácticas, no montos oficiales de Villa Victoria. Algunas conductas pueden tener sanciones adicionales o multas mayores. Confirma siempre la tarifa y el fundamento legal con la autoridad competente.</p><p><a href="${MUNICIPAL_SITE}" target="_blank" rel="noopener noreferrer">Consultar sitio oficial del Ayuntamiento de Villa Victoria</a></p></div>${lawLinks}`;
+  $('#app').innerHTML = `
+    <div class="section-heading"><span class="eyebrow">Información educativa</span>
+      <h2>Infracciones de tránsito</h2>
+      <p class="mut">Ejemplos orientativos para promover una conducción segura; no sustituyen la clasificación ni las sanciones de la normativa vigente.</p>
+    </div>
+    <section class="penalty-grid">${penaltyGroups.map(group => `
+      <article class="card penalty-card ${group.tone}">
+        <div class="penalty-header"><span class="penalty-tag">${group.level}</span><span class="penalty-badge">Ejemplos educativos</span></div>
+        <ul class="penalty-list">${EDUCATIONAL_INFRACTIONS.filter(item => item.severity === group.severity).map(item => `
+          <li><strong>${esc(item.name)}</strong><p>${esc(item.description)}</p></li>`).join('')}
+        </ul>
+      </article>`).join('')}
+    </section>
+    <div class="notice"><p><b>Importante:</b> la clasificación mostrada es educativa y no determina la gravedad legal ni el importe de una infracción. Verifica el fundamento y la sanción con la autoridad competente antes de aplicar cualquier multa.</p>
+      <p><a href="${MUNICIPAL_SITE}" target="_blank" rel="noopener noreferrer">Consultar el sitio oficial del Ayuntamiento de Villa Victoria</a></p>
+    </div>${lawLinks}`;
 }
 
 function prevencion(){
